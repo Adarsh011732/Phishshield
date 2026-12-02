@@ -1,0 +1,36 @@
+services:
+  ml-engine:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      ARXAI_OFFLINE: "1"
+      ARXAI_SCAN_TOKEN: ${ARXAI_SCAN_TOKEN:?Set ARXAI_SCAN_TOKEN in environment or .env}
+      ARXAI_ANALYST_TOKEN: ${ARXAI_ANALYST_TOKEN:?Set ARXAI_ANALYST_TOKEN in environment or .env}
+    volumes:
+      - scan-state:/app/backend/state
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  node-web:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      ML_SERVICE_URL: http://ml-engine:8000
+      PORT: "3000"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+    depends_on:
+      ml-engine:
+        condition: service_healthy
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  scan-state:

@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+:root {
+  --bg-void: #06070d;
+  --bg-panel: rgba(11, 13, 24, 0.88);
+  --bg-panel-solid: #0b0d17;
+  --ink: #eef1f7;
+  --muted: #8b95ad;
+  --hud: #ff6428;
+  --hud-soft: rgba(255, 100, 40, 0.14);
+  --hud-glow: rgba(255, 100, 40, 0.42);
+  --coral: #ff5468;
+  --ok: #2be49d;
+  --warn: #ffbe3b;
+  --danger: #ff3b5c;
+  --cyan: #38e5d0;
+  --grid-line: rgba(255, 100, 40, 0.08);
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "Fira Code", "Share Tech Mono", ui-monospace, monospace;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-hud-theme="hadrian"] {
+  --hud: #ff5468;
+  --hud-soft: rgba(255, 84, 104, 0.14);
+  --hud-glow: rgba(255, 84, 104, 0.44);
+  --grid-line: rgba(56, 229, 208, 0.07);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--bg-void);
+}
+
+body {
+  font-family: var(--font-display);
+  background:
+    radial-gradient(ellipse 80% 50% at 15% -5%, rgba(255, 84, 104, 0.14), transparent 55%),
+    radial-gradient(ellipse 65% 45% at 88% 8%, rgba(255, 100, 40, 0.11), transparent 55%),
+    #06070d;
+  color: var(--ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.font-mono-hud {
+  font-family: var(--font-mono);
+}
+
+/* Signature ]bracket[ motif from cybersecurity showcase */
+.bracket-word::before {
+  content: "]";
+  color: var(--hud);
+  margin-right: 0.06em;
+  font-weight: 500;
+}
+.bracket-word::after {
+  content: "[";
+  color: var(--hud);
+  margin-left: 0.06em;
+  font-weight: 500;
+}
+
+/* Destiny CRT Hologram Modular Frame */
+.crt-chassis {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(16, 10, 10, 0.94), rgba(7, 8, 14, 0.97)),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 106, 43, 0.03) 0px,
+      rgba(255, 106, 43, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  border: 1.5px solid color-mix(in srgb, var(--hud) 62%, transparent);
+  box-shadow:
+    0 0 38px rgba(0, 0, 0, 0.72),
+    inset 0 0 28px rgba(255, 100, 40, 0.08),
+    0 0 18px color-mix(in srgb, var(--hud) 22%, transparent);
+}
+
+.crt-chassis::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.018) 0px,
+    rgba(255, 255, 255, 0.018) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  opacity: 0.55;
+}
+
+.crt-panel {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--hud) 45%, transparent);
+  background: linear-gradient(180deg, rgba(12, 13, 23, 0.85), rgba(7, 8, 15, 0.94));
+  box-shadow: inset 0 0 18px color-mix(in srgb, var(--hud) 9%, transparent);
+}
+
+.crt-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+
+.crt-text-glow {
+  color: var(--hud);
+  text-shadow: 0 0 10px var(--hud-glow);
+}
+
+/* Interactive cursor blinker */
+@keyframes hudBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+.hud-cursor {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  vertical-align: -0.15em;
+  background: var(--hud);
+  box-shadow: 0 0 8px var(--hud-glow);
+  animation: hudBlink 0.9s steps(2, start) infinite;
+}
+
+@keyframes radarSweep {
+  0% { transform: translateY(-100%); opacity: 0; }
+  15% { opacity: 0.85; }
+  85% { opacity: 0.85; }
+  100% { transform: translateY(420%); opacity: 0; }
+}
+.scan-sweep-line {
+  animation: radarSweep 2.1s cubic-bezier(0.25, 1, 0.5, 1) infinite;
+}
+
+/* Scrollbar polish */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #080911;
+}
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--hud) 38%, #1e2438);
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-cursor,
+  .scan-sweep-line {
+    animation: none !important;
+  }
+}

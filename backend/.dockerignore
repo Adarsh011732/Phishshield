@@ -1,0 +1,8 @@
+*
+!requirements.txt
+!arxai/
+!arxai/**
+!artifacts/
+!artifacts/phishguard.json
+!artifacts/phishguard.joblib
+**/__pycache__/

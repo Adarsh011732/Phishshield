@@ -1,0 +1,13 @@
+{
+  "name": "arxai-phishguard-fullstack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AR-XAI PhishGuard Full-Stack Platform (Node.js + React + Three.js + Motion + Python ML Inference Engine)",
+  "scripts": {
+    "start": "node server/index.js",
+    "build": "npm --prefix frontend/web run build",
+    "dev:web": "npm --prefix frontend/web run dev",
+    "dev:server": "node server/index.js",
+    "test:node": "node --test server/test/server.test.js"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "campaigns": 4516,
+  "conflicting_rows": 13,
+  "counts": {
+    "benign": 3404,
+    "phishing": 1521
+  },
+  "created_at": "2026-11-24T15:05:57+00:00",
+  "dataset_sha256": "5654a4cb827b3bc6e549e189b8800c78b8f47b74682a795f1e7e22f4183af6ee",
+  "input_sha256": {
+    "ham.csv": "2493bd53546e8dbf4e78c06e6d1054e3ba1559103934febc196608cd497c05d9",
+    "nazario.csv": "1af0fbf1d616b3600d3f3739b463d1ce3a9dd73d59cb8144639e3d12e95ad3a6"
+  },
+  "sources": {
+    "ham.csv": "kairess/toy-datasets:spam_ham_dataset.csv@blob-6f47db3e84f40c44915207bfac23c3e22afe7c49",
+    "nazario.csv": "rokibulroni/Phishing-Email-Dataset:Nazario.csv@blob-0a991afe97a6851b213094ebbc6936b9751cc4c7"
+  }
+}

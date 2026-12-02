@@ -1,0 +1,16 @@
+**/node_modules/
+**/.git/
+**/.pytest_cache/
+**/__pycache__/
+*.pyc
+*.pyo
+backend/state/
+backend/.qr-runtime/
+backend/data/raw/
+backend/data/processed/*.parquet
+backend/data/processed/*.jsonl
+backend/data/processed/*.csv
+backend/artifacts/.bge_emb_cache.npz
+backend/artifacts/transformer_pgd/
+frontend/web/dist/
+.env

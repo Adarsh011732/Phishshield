@@ -1,0 +1,57 @@
+{
+  "calibration_1pct": {
+    "achieved_fpr": 0.009641873278236915,
+    "allowed_fp": 14,
+    "n_benign": 1452,
+    "target_fpr": 0.01
+  },
+  "counts": {
+    "test": 2974,
+    "test_neg": 1474,
+    "test_pos": 1500,
+    "train": 33100,
+    "val": 5780
+  },
+  "created_at": "2026-11-26T17:27:02+00:00",
+  "has_url_transformer": true,
+  "model_sha256": "b03e96eb5ab385473624db245eb5e1a4059e8997fd0381b75dab41a6de88f22f",
+  "pr_auc": 0.9755310170933502,
+  "roc_auc": 0.9713618272274988,
+  "sources": {
+    "ealvaradob_url": 16142,
+    "open_redirect_benign_train": 198,
+    "open_redirect_phish_train": 333,
+    "phreshphish": 4852,
+    "pirocheto_url": 5393,
+    "tranco_auth_benign": 6182
+  },
+  "stacker_components": [
+    "lexical_gbm",
+    "char_ngram",
+    "url_transformer"
+  ],
+  "stacker_weights": {
+    "char_ngram": 0.35,
+    "lexical_gbm": 0.35,
+    "url_transformer": 0.7675
+  },
+  "test_at_threshold": {
+    "fp": 27,
+    "fpr": 0.018317503392130258,
+    "fpr_ci95": [
+      0.01210517988689257,
+      0.026539782681126077
+    ],
+    "n_benign_support": 1474,
+    "n_neg": 1474,
+    "n_pos": 1500,
+    "recall": 0.804,
+    "recall_ci95": [
+      0.782990615156712,
+      0.8238117890092667
+    ],
+    "tau": 0.9623340843817015,
+    "tp": 1206
+  },
+  "urlbert_test_roc_auc": 0.9580827679782903
+}

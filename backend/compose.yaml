@@ -1,0 +1,17 @@
+services:
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    ports:
+      - "127.0.0.1:8765:8000"
+    environment:
+      ARXAI_SCAN_TOKEN: ${ARXAI_SCAN_TOKEN:?set a scanner credential}
+      ARXAI_ANALYST_TOKEN: ${ARXAI_ANALYST_TOKEN:?set a separate analyst credential}
+    volumes:
+      - scan-state:/app/backend/state
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  scan-state:

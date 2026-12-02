@@ -1,0 +1,132 @@
+{
+  "created_at": "2026-11-25T11:48:57+00:00",
+  "model_sha256": "15e906e7013c8d95a24684ba39ab55f791e953098283e252b920a19be8bd0f68",
+  "models": {
+    "evidence_aware": {
+      "review_threshold": 0.06738814592490242,
+      "views": {
+        "full": {
+          "benign": 525,
+          "false_flags": 0,
+          "n": 732,
+          "positives": 207,
+          "reviews": 19,
+          "risk_log_loss": 0.01801681996954506,
+          "true_flags": 204
+        },
+        "short_body": {
+          "benign": 525,
+          "false_flags": 0,
+          "n": 732,
+          "positives": 207,
+          "reviews": 43,
+          "risk_log_loss": 0.034759578738264796,
+          "true_flags": 204
+        },
+        "short_body_without_subject": {
+          "benign": 525,
+          "false_flags": 0,
+          "n": 732,
+          "positives": 207,
+          "reviews": 64,
+          "risk_log_loss": 0.041833229426075334,
+          "true_flags": 202
+        },
+        "without_subject": {
+          "benign": 525,
+          "false_flags": 0,
+          "n": 732,
+          "positives": 207,
+          "reviews": 22,
+          "risk_log_loss": 0.02389387531766762,
+          "true_flags": 203
+        }
+      }
+    },
+    "margin": {
+      "review_threshold": 0.07995656397495585,
+      "views": {
+        "full": {
+          "benign": 525,
+          "false_flags": 3,
+          "n": 732,
+          "positives": 207,
+          "reviews": 18,
+          "risk_log_loss": 0.04254954365970389,
+          "true_flags": 207
+        },
+        "short_body": {
+          "benign": 525,
+          "false_flags": 7,
+          "n": 732,
+          "positives": 207,
+          "reviews": 48,
+          "risk_log_loss": 0.08820117393858741,
+          "true_flags": 207
+        },
+        "short_body_without_subject": {
+          "benign": 525,
+          "false_flags": 7,
+          "n": 732,
+          "positives": 207,
+          "reviews": 54,
+          "risk_log_loss": 0.08307147900900926,
+          "true_flags": 207
+        },
+        "without_subject": {
+          "benign": 525,
+          "false_flags": 3,
+          "n": 732,
+          "positives": 207,
+          "reviews": 18,
+          "risk_log_loss": 0.043492372270311164,
+          "true_flags": 207
+        }
+      }
+    },
+    "margin_disagreement": {
+      "review_threshold": 0.054013067995841636,
+      "views": {
+        "full": {
+          "benign": 525,
+          "false_flags": 0,
+          "n": 732,
+          "positives": 207,
+          "reviews": 20,
+          "risk_log_loss": 0.02010104817130872,
+          "true_flags": 204
+        },
+        "short_body": {
+          "benign": 525,
+          "false_flags": 0,
+          "n": 732,
+          "positives": 207,
+          "reviews": 50,
+          "risk_log_loss": 0.03631859723729021,
+          "true_flags": 204
+        },
+        "short_body_without_subject": {
+          "benign": 525,
+          "false_flags": 0,
+          "n": 732,
+          "positives": 207,
+          "reviews": 59,
+          "risk_log_loss": 0.03630903121690567,
+          "true_flags": 202
+        },
+        "without_subject": {
+          "benign": 525,
+          "false_flags": 0,
+          "n": 732,
+          "positives": 207,
+          "reviews": 20,
+          "risk_log_loss": 0.021493235307924536,
+          "true_flags": 203
+        }
+      }
+    }
+  },
+  "policy_fit_groups": 338,
+  "policy_tune_groups": 339,
+  "scope": "Exploratory development analysis. Paired views reuse messages; the published base flag threshold was previously calibrated on the full validation fold. No independent confirmation."
+}

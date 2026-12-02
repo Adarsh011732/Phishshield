@@ -1,0 +1,81 @@
+{
+  "campaigns": 10322,
+  "created_at": "2026-11-28T12:01:52+00:00",
+  "drops_total": 1957,
+  "label_counts": {
+    "benign": 16031,
+    "phishing": 5971,
+    "spam": 443
+  },
+  "output_path": "C:\\Dev_Projects\\Major_project\\Adversial_Robustness_XAI\\backend\\data\\processed\\master_emails.parquet",
+  "output_sha256": "70fe387948e4a28666a4a56426c5b93337acc0db07a3b7368580abfef58f47e6",
+  "raw_eml_rows": 9089,
+  "source_by_label": {
+    "enron_clean_ham": {
+      "benign": 2961,
+      "phishing": 0,
+      "spam": 0
+    },
+    "hf_cybersectony_benign": {
+      "benign": 2908,
+      "phishing": 0,
+      "spam": 0
+    },
+    "hf_darkknight_mixed": {
+      "benign": 100,
+      "phishing": 100,
+      "spam": 0
+    },
+    "hf_gpt_mixed": {
+      "benign": 1269,
+      "phishing": 2000,
+      "spam": 0
+    },
+    "hf_zefang_safe": {
+      "benign": 2496,
+      "phishing": 0,
+      "spam": 0
+    },
+    "modern_bec_phish_synthetic": {
+      "benign": 0,
+      "phishing": 679,
+      "spam": 0
+    },
+    "mtbb_synthetic_benign": {
+      "benign": 2189,
+      "phishing": 0,
+      "spam": 0
+    },
+    "nazario_clean": {
+      "benign": 0,
+      "phishing": 1522,
+      "spam": 0
+    },
+    "phishing_pot": {
+      "benign": 0,
+      "phishing": 1670,
+      "spam": 0
+    },
+    "spamassassin_easy_ham": {
+      "benign": 2472,
+      "phishing": 0,
+      "spam": 0
+    },
+    "spamassassin_easy_ham_2": {
+      "benign": 1388,
+      "phishing": 0,
+      "spam": 0
+    },
+    "spamassassin_hard_ham": {
+      "benign": 248,
+      "phishing": 0,
+      "spam": 0
+    },
+    "spamassassin_spam": {
+      "benign": 0,
+      "phishing": 0,
+      "spam": 443
+    }
+  },
+  "total_rows": 22445
+}

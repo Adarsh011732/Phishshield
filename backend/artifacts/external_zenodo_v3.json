@@ -1,0 +1,354 @@
+{
+  "branches_before_referral": {
+    "fusion": {
+      "counts": {
+        "benign": {
+          "below_threshold": 1000,
+          "flag": 0,
+          "review": 0
+        },
+        "phishing": {
+          "below_threshold": 160,
+          "flag": 840,
+          "review": 0
+        }
+      },
+      "metrics": {
+        "automatic_recall": {
+          "binomial_ci95": [
+            0.8157832472414973,
+            0.8621948147781167
+          ],
+          "value": 0.84
+        },
+        "false_positive_rate": {
+          "binomial_ci95": [
+            0.0,
+            0.003682083896865671
+          ],
+          "value": 0.0
+        },
+        "referral_rate": {
+          "binomial_ci95": [
+            0.0,
+            0.0018427397934059364
+          ],
+          "value": 0.0
+        }
+      }
+    },
+    "scam_expert": {
+      "counts": {
+        "benign": {
+          "below_threshold": 1000,
+          "flag": 0,
+          "review": 0
+        },
+        "phishing": {
+          "below_threshold": 55,
+          "flag": 945,
+          "review": 0
+        }
+      },
+      "metrics": {
+        "automatic_recall": {
+          "binomial_ci95": [
+            0.9290084844579425,
+            0.958301204920464
+          ],
+          "value": 0.945
+        },
+        "false_positive_rate": {
+          "binomial_ci95": [
+            0.0,
+            0.003682083896865671
+          ],
+          "value": 0.0
+        },
+        "referral_rate": {
+          "binomial_ci95": [
+            0.0,
+            0.0018427397934059364
+          ],
+          "value": 0.0
+        }
+      }
+    },
+    "semantic_bge": {
+      "counts": {
+        "benign": {
+          "below_threshold": 1000,
+          "flag": 0,
+          "review": 0
+        },
+        "phishing": {
+          "below_threshold": 629,
+          "flag": 371,
+          "review": 0
+        }
+      },
+      "metrics": {
+        "automatic_recall": {
+          "binomial_ci95": [
+            0.34097669449995255,
+            0.40178532969026165
+          ],
+          "value": 0.371
+        },
+        "false_positive_rate": {
+          "binomial_ci95": [
+            0.0,
+            0.003682083896865671
+          ],
+          "value": 0.0
+        },
+        "referral_rate": {
+          "binomial_ci95": [
+            0.0,
+            0.0018427397934059364
+          ],
+          "value": 0.0
+        }
+      }
+    },
+    "structure": {
+      "counts": {
+        "benign": {
+          "below_threshold": 1000,
+          "flag": 0,
+          "review": 0
+        },
+        "phishing": {
+          "below_threshold": 329,
+          "flag": 671,
+          "review": 0
+        }
+      },
+      "metrics": {
+        "automatic_recall": {
+          "binomial_ci95": [
+            0.6409077348854191,
+            0.7000815364409622
+          ],
+          "value": 0.671
+        },
+        "false_positive_rate": {
+          "binomial_ci95": [
+            0.0,
+            0.003682083896865671
+          ],
+          "value": 0.0
+        },
+        "referral_rate": {
+          "binomial_ci95": [
+            0.0,
+            0.0018427397934059364
+          ],
+          "value": 0.0
+        }
+      }
+    },
+    "text": {
+      "counts": {
+        "benign": {
+          "below_threshold": 1000,
+          "flag": 0,
+          "review": 0
+        },
+        "phishing": {
+          "below_threshold": 444,
+          "flag": 556,
+          "review": 0
+        }
+      },
+      "metrics": {
+        "automatic_recall": {
+          "binomial_ci95": [
+            0.5245783618666926,
+            0.5870910318851419
+          ],
+          "value": 0.556
+        },
+        "false_positive_rate": {
+          "binomial_ci95": [
+            0.0,
+            0.003682083896865671
+          ],
+          "value": 0.0
+        },
+        "referral_rate": {
+          "binomial_ci95": [
+            0.0,
+            0.0018427397934059364
+          ],
+          "value": 0.0
+        }
+      }
+    }
+  },
+  "by_category": {
+    "generated_v3": {
+      "counts": {
+        "benign": {
+          "below_threshold": 917,
+          "flag": 6,
+          "review": 0
+        },
+        "phishing": {
+          "below_threshold": 70,
+          "flag": 890,
+          "review": 17
+        }
+      },
+      "metrics": {
+        "automatic_recall": {
+          "binomial_ci95": [
+            0.8913189354118172,
+            0.9280627662807128
+          ],
+          "value": 0.9109518935516888
+        },
+        "false_positive_rate": {
+          "binomial_ci95": [
+            0.002389209980227972,
+            0.014094892390585922
+          ],
+          "value": 0.0065005417118093175
+        },
+        "referral_rate": {
+          "binomial_ci95": [
+            0.005220563054645796,
+            0.014287068693120082
+          ],
+          "value": 0.008947368421052631
+        }
+      }
+    },
+    "original_v1": {
+      "counts": {
+        "benign": {
+          "below_threshold": 77,
+          "flag": 0,
+          "review": 0
+        },
+        "phishing": {
+          "below_threshold": 0,
+          "flag": 19,
+          "review": 4
+        }
+      },
+      "metrics": {
+        "automatic_recall": {
+          "binomial_ci95": [
+            0.6121881100452025,
+            0.9504923546942066
+          ],
+          "value": 0.8260869565217391
+        },
+        "false_positive_rate": {
+          "binomial_ci95": [
+            0.0,
+            0.0467780681604041
+          ],
+          "value": 0.0
+        },
+        "referral_rate": {
+          "binomial_ci95": [
+            0.011004493986188198,
+            0.09925715671265992
+          ],
+          "value": 0.04
+        }
+      }
+    }
+  },
+  "by_source": {
+    "Zenodo 23954793 v3": {
+      "counts": {
+        "benign": {
+          "below_threshold": 994,
+          "flag": 6,
+          "review": 0
+        },
+        "phishing": {
+          "below_threshold": 70,
+          "flag": 909,
+          "review": 21
+        }
+      },
+      "metrics": {
+        "automatic_recall": {
+          "binomial_ci95": [
+            0.8894485058981307,
+            0.9261008700575203
+          ],
+          "value": 0.909
+        },
+        "false_positive_rate": {
+          "binomial_ci95": [
+            0.0022049824851513773,
+            0.013013423270974496
+          ],
+          "value": 0.006
+        },
+        "referral_rate": {
+          "binomial_ci95": [
+            0.006511085658164156,
+            0.01600579487869697
+          ],
+          "value": 0.0105
+        }
+      }
+    }
+  },
+  "created_at": "2026-11-28T12:59:25+00:00",
+  "eligible": 2000,
+  "excluded": {
+    "conflicting_labels": 0,
+    "development_overlap": 0,
+    "duplicate": 0,
+    "empty": 0
+  },
+  "holdout_sha256": "d20d900d723d2ca0aa57448818aef8584d7872c5ebb85b2e2a1f95de98529686",
+  "input_rows": 2000,
+  "model_sha256": "e637b62c29771694bee6d2f152a109dce440875736cbd135cc0aa065279260ba",
+  "overall": {
+    "counts": {
+      "benign": {
+        "below_threshold": 994,
+        "flag": 6,
+        "review": 0
+      },
+      "phishing": {
+        "below_threshold": 70,
+        "flag": 909,
+        "review": 21
+      }
+    },
+    "metrics": {
+      "automatic_recall": {
+        "binomial_ci95": [
+          0.8894485058981307,
+          0.9261008700575203
+        ],
+        "value": 0.909
+      },
+      "false_positive_rate": {
+        "binomial_ci95": [
+          0.0022049824851513773,
+          0.013013423270974496
+        ],
+        "value": 0.006
+      },
+      "referral_rate": {
+        "binomial_ci95": [
+          0.006511085658164156,
+          0.01600579487869697
+        ],
+        "value": 0.0105
+      }
+    }
+  },
+  "reference_sha256": "70fe387948e4a28666a4a56426c5b93337acc0db07a3b7368580abfef58f47e6",
+  "scope": "Text-only frozen policy; normalized exact-body overlap checked. Near-duplicate and upstream-source independence require separate audits."
+}

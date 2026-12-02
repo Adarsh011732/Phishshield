@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>AR-XAI PhishGuard | Adversarial Robustness &amp; Explainable AI Defense</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/console.css">
+  <script defer src="/vendor/jsQR.js"></script>
+  <script defer src="/console.js"></script>
+  <script defer src="/links_v2.js"></script>
+</head>
+<body class="cyber-grid">
+
+  <!-- ================= COMMAND BAR ================= -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">H</div>
+      <div>
+        <div class="brand-title">AR-XAI <span class="bracket">]</span>PHISHGUARD<span class="bracket">[</span></div>
+        <div class="brand-sub">ADVERSARIAL ROBUSTNESS &amp; EXPLAINABLE THREAT DEFENSE</div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist" aria-label="Workspace sections">
+      <button class="nav-tab active" data-tab="inspector" role="tab" aria-selected="true">Forensic Inspector</button>
+      <button class="nav-tab" data-tab="lab" role="tab" aria-selected="false">Adversarial &amp; What-If Lab</button>
+      <button class="nav-tab" data-tab="multichannel" role="tab" aria-selected="false">URL / QR / Page</button>
+      <button class="nav-tab" data-tab="cases" role="tab" aria-selected="false">Case Triage <span id="nav-pending-badge" class="badge-count">0</span></button>
+      <button class="nav-tab" data-tab="benchmarks" role="tab" aria-selected="false">Research Benchmarks</button>
+    </nav>
+
+    <div class="header-right">
+      <div class="health-pill" id="health" role="status">
+        <span class="dot"></span><span>Connecting…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ================= HERO BANNER ================= -->
+    <section class="hero-card">
+      <div class="hero-copy">
+        <div class="eyebrow">LAYERED PERSONAL &amp; SOC DEFENSE · LOCAL-FIRST INFERENCE</div>
+        <h1>Defending from the <span class="bracket">]</span>outside<span class="bracket">[</span> in</h1>
+        <p class="hero-desc">
+          <span class="bracket-mono">{</span> Hybrid TF-IDF, Structural+Typed Entity Relations, and PGD-Hardened Transformer detection with Integrated Gradients attribution, Semantic Coherence Drift, Track-B URL/DOM scoring, and audited case triage. <span class="bracket-mono">}</span>
+        </p>
+        <div class="model-chips" id="model-chips">
+          <span class="chip">Loading model bundle…</span>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <svg viewBox="0 0 220 220" class="radar-svg">
+          <circle cx="110" cy="110" r="95" class="radar-ring"/>
+          <circle cx="110" cy="110" r="65" class="radar-ring"/>
+          <circle cx="110" cy="110" r="35" class="radar-ring"/>
+          <ellipse cx="110" cy="110" rx="95" ry="34" transform="rotate(-22 110 110)" class="radar-orbit"/>
+          <ellipse cx="110" cy="110" rx="95" ry="34" transform="rotate(22 110 110)" class="radar-orbit"/>
+          <ellipse cx="110" cy="110" rx="34" ry="95" transform="rotate(14 110 110)" class="radar-orbit"/>
+          <circle cx="152" cy="76" r="4.5" class="radar-node"/>
+          <circle cx="68" cy="142" r="4" class="radar-node"/>
+          <circle cx="144" cy="152" r="3.5" class="radar-node-white"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ================= ACCESS TOKEN DRAWER ================= -->
+    <details class="access-drawer">
+      <summary>Workspace Credentials &amp; RBAC Access (Localhost development allows token-free mode)</summary>
+      <div class="access-body">
+        <label for="token">Scanner or Analyst Bearer Token
+          <input type="password" id="token" autocomplete="off" placeholder="Optional in localhost mode; required when ARXAI_SCAN_TOKEN / ARXAI_ANALYST_TOKEN are set">
+        </label>
+      </div>
+    </details>
+
+    <!-- ================================================================== -->
+    <!-- TAB 1: FORENSIC EMAIL INSPECTOR & XAI HEATMAP                      -->
+    <!-- ================================================================== -->
+    <section id="tab-inspector" class="tab-panel active">
+      <div class="grid-2">
+        <!-- Intake Panel -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <small>.001 MESSAGE INTAKE</small>
+              <h2>Inspect Raw RFC822 Email</h2>
+            </div>
+            <div class="preset-bar" id="preset-buttons"></div>
+          </div>
+
+          <form id="scan">
+            <label for="file">Upload .eml Message File (up to 2 MB)
+              <input type="file" id="file" accept=".eml,message/rfc822">
+            </label>
+            <label for="raw">Or Paste Raw RFC822 Headers &amp; Body
+              <textarea id="raw" rows="11" placeholder="From: sender@domain.example&#10;Subject: Meeting notes&#10;&#10;Email content..."></textarea>
+            </label>
+            <div class="btn-row">
+              <button type="submit" class="btn-primary">Run Deep Forensic Scan</button>
+              <button type="button" id="clear-scan" class="btn-ghost">Clear</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Verdict & Telemetry Panel -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <small>.002 CALIBRATED VERDICT &amp; EVIDENCE</small>
+              <h2>Inspection Result</h2>
+            </div>
+            <span id="scan-latency" class="mono-dim"></span>
+          </div>
+
+          <div id="result" class="result-empty" aria-live="polite">
+            Load a sample preset or submit an email to inspect calibrated scores, token saliency, attribution drift, and structural signals.
+          </div>
+        </div>
+      </div>
+
+      <!-- Deep XAI Breakdown Row -->
+      <div id="xai-deep-grid" class="grid-2 hidden">
+        <!-- Token Saliency Heatmap -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <small>.003 HIERARCHICAL XAI SALIENCY</small>
+              <h2>Token Attribution Heatmap</h2>
+            </div>
+            <div class="legend">
+              <span class="leg-phish">Phishing Driver</span>
+              <span class="leg-safe">Benign Driver</span>
+              <span class="leg-norm">Unicode Normalized</span>
+            </div>
+          </div>
+          <div id="token-heatmap" class="heatmap-box"></div>
+        </div>
+
+        <!-- ADR / SCD / Structural SHAP & Links -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <small>.004 ATTRIBUTION DRIFT &amp; STRUCTURAL SHAP</small>
+              <h2>Evasion &amp; Integrity Telemetry</h2>
+            </div>
+          </div>
+          <div id="drift-alert" class="alert-banner hidden"></div>
+          <div id="drift-metrics" class="metrics-grid"></div>
+          <h3 class="sub-h3">Top Structural &amp; Entity-Relation Drivers (TreeSHAP)</h3>
+          <div id="shap-drivers" class="driver-list"></div>
+          <h3 class="sub-h3">Header Trust &amp; Link Mismatches</h3>
+          <div id="header-links-box" class="meta-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: ADVERSARIAL EVASION & COUNTERFACTUAL WHAT-IF LAB            -->
+    <!-- ================================================================== -->
+    <section id="tab-lab" class="tab-panel">
+      <div class="grid-2">
+        <!-- Adversarial Attack Simulator -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <small>.001 PAYLOAD-VALID ADVERSARIAL STRESS</small>
+              <h2>Live Evasion Attack Simulator</h2>
+            </div>
+          </div>
+          <p class="panel-note">Launch real payload-preserving attacks against the current email (protecting URLs &amp; CTAs) and compare an unprotected baseline against AR-XAI Hardened Hybrid Defense.</p>
+
+          <label for="sim-subject">Subject
+            <input id="sim-subject" value="Urgent: Verify Your PayPal Account Credentials">
+          </label>
+          <label for="sim-body">Body Text
+            <textarea id="sim-body" rows="6">Dear Customer, we detected an unauthorized login attempt on your PayPal account. Your access will be suspended within 24 hours. Please verify your account credentials at http://198.51.100.45/paypal/verify immediately.</textarea>
+          </label>
+
+          <div class="attack-grid">
+            <button type="button" class="btn-attack" data-atk="homoglyph">Homoglyph (Cyrillic)</button>
+            <button type="button" class="btn-attack" data-atk="zero_width">Zero-Width Split</button>
+            <button type="button" class="btn-attack" data-atk="bidi">BiDi RLO Override</button>
+            <button type="button" class="btn-attack" data-atk="ascii_smuggling">ASCII Smuggling (U+E0000)</button>
+            <button type="button" class="btn-attack" data-atk="tokenbreak">TokenBreak Edit</button>
+            <button type="button" class="btn-attack" data-atk="synonym">Synonym (TextFooler)</button>
+            <button type="button" class="btn-attack" data-atk="stuffing_append">Good-Word Stuffing</button>
+            <button type="button" class="btn-attack" data-atk="stuffing_interleave">T5 Interleaved Stuffing</button>
+          </div>
+        </div>
+
+        <!-- Attack Comparison Output -->
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <small>.002 BASELINE VS AR-XAI HARDENED</small>
+              <h2>Evasion Test Results</h2>
+            </div>
+          </div>
+          <div id="sim-output" class="result-empty">
+            Click any attack button on the left to test evasion resilience live.
+          </div>
+        </div>
+      </div>
+
+      <!-- Counterfactual What-If Editor -->
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <small>.003 COUNTERFACTUAL WHAT-IF SANDBOX</small>
+            <h2>Interactive Token Sensitivity &amp; Minimal Edits</h2>
+          </div>
+          <button type="button" id="run-cf-btn" class="btn-primary">Compute Counterfactuals</button>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="cf-body">Edit Message Text Live (Watch risk score shift)
+              <textarea id="cf-body" rows="5">Your Microsoft 365 password expires today. Click http://sso-verify.top/login immediately to prevent account suspension.</textarea>
+            </label>
+          </div>
+          <div id="cf-output" class="result-empty">
+            Click "Compute Counterfactuals" or edit text to see exact minimal token edits needed to flip classification.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: MULTI-CHANNEL (URL, QR CODE, SAVED HTML PAGE)               -->
+    <!-- ================================================================== -->
+    <section id="tab-multichannel" class="tab-panel">
+      <div class="grid-2">
+        <section class="panel">
+          <small>TRACK B · URL ML &amp; REPUTATION</small>
+          <h2>Inspect a URL</h2>
+          <form id="linkForm">
+            <label for="linkInput">Web address
+              <input id="linkInput" required placeholder="https://login.example-verify.xyz/auth">
+            </label>
+            <button class="btn-primary">Check URL</button>
+          </form>
+          <div id="linkResult" aria-live="polite"></div>
+        </section>
+
+        <section class="panel">
+          <small>TRACK C · QUISHING DECODER</small>
+          <h2>Inspect a QR Code</h2>
+          <form id="qrForm">
+            <label for="qrFile">QR image (PNG, JPEG, WebP)
+              <input id="qrFile" type="file" accept="image/png,image/jpeg,image/webp" required>
+            </label>
+            <button class="btn-primary">Decode and Inspect</button>
+          </form>
+          <div id="qrResult" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <small>TRACK B · SANDBOXED DOM ANALYSIS (ZERO EXECUTION)</small>
+        <h2>Inspect a Saved Webpage</h2>
+        <form id="pageForm">
+          <label for="pageFile">Saved HTML file (&le; 500 KB)
+            <input id="pageFile" type="file" accept=".html,.htm,text/html" required>
+          </label>
+          <button class="btn-primary">Inspect DOM Structure</button>
+        </form>
+        <div id="pageResult" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 4: ANALYST CASE TRIAGE QUEUE                                   -->
+    <!-- ================================================================== -->
+    <section id="tab-cases" class="tab-panel">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <small>ANALYST WORKFLOW · PII-MINIMIZED SQLITE LEDGER</small>
+            <h2>Cases &amp; Adjudication Queue</h2>
+          </div>
+          <div class="controls">
+            <select id="filter" aria-label="Case filter">
+              <option value="true">Awaiting review</option>
+              <option value="false">All scans</option>
+            </select>
+            <button id="refresh" class="btn-primary">Refresh Queue</button>
+          </div>
+        </div>
+        <p id="stats" role="status" class="mono-dim"></p>
+        <div id="cases"></div>
+        <button id="more" class="btn-ghost" hidden>Load older cases</button>
+      </section>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 5: VERIFIED RESEARCH BENCHMARKS & TELEMETRY                    -->
+    <!-- ================================================================== -->
+    <section id="tab-benchmarks" class="tab-panel">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <small>EMPIRICAL EVALUATION ARTIFACTS (LIVE FROM /v1/benchmarks)</small>
+            <h2>Measured Model Accuracy, Adversarial Survival &amp; E8 ADR Results</h2>
+          </div>
+          <button type="button" id="reload-bench" class="btn-ghost">Reload Metrics</button>
+        </div>
+        <div id="benchmarks-root" class="bench-root">Loading verified evaluation artifacts…</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Token Tooltip -->
+  <div id="token-tooltip" class="token-tooltip hidden" role="tooltip"></div>
+
+</body>
+</html>

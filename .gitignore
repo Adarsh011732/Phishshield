@@ -1,0 +1,62 @@
+# Environments, secrets & local OS/editor files
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3*
+*.db
+.DS_Store
+Thumbs.db
+Desktop.ini
+~$*
+*.tmp
+*.bak
+*.log
+/.vscode/
+/.idea/
+/.agents/
+
+# Python caches & virtual environments
+**/__pycache__/
+**/.pytest_cache/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+
+# Node dependencies & generated web build artifacts
+**/node_modules/
+/frontend/web/dist/
+
+# Runtime state & scratch directories
+/backend/state/
+/backend/.qr-runtime/
+
+# Heavy raw & processed datasets (keep lightweight JSON manifests)
+/backend/data/raw/
+/backend/data/processed/*.parquet
+/backend/data/processed/*.jsonl
+/backend/data/processed/*.csv
+
+# Oversized ONNX / retired model binaries & embedding caches
+# Run `python backend/scripts/fetch_onnx_models.py` after cloning to download public ONNX weights
+/backend/artifacts/transformer_pgd/
+/backend/artifacts/.bge_emb_cache.npz
+/backend/artifacts/bge_small_onnx/*.onnx
+/backend/artifacts/hf_scam_expert_onnx/*.onnx
+/backend/artifacts/hf_scam_expert_onnx/tokenizer.json
+/backend/artifacts/track_b_urlbert_onnx/model.onnx
+
+# Backups, reference zips & unused legacy root prototypes
+/backup/
+/frontend copy/
+/PhishGuard-frontend/
+/element/
+*.zip
+/frontend/crop_assets.ps1
+/frontend/cybersecurity_landing.html
+/frontend/index.html
+/frontend/assets/
+/frontend/test_write_tool.txt

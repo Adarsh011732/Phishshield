@@ -1,0 +1,16 @@
+*
+!backend/
+backend/*
+!backend/requirements.txt
+!backend/arxai/
+!backend/arxai/**
+!backend/artifacts/
+backend/artifacts/*
+!backend/artifacts/phishguard.json
+!backend/artifacts/phishguard.joblib
+!frontend/
+frontend/*
+!frontend/console/
+!frontend/console/**
+**/__pycache__/
+!backend/artifacts/url_reputation.json
