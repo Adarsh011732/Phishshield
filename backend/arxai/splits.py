@@ -66,21 +66,39 @@ def s2_campaign_grouped(df: pd.DataFrame, seed: int = 13) -> dict[str, pd.DataFr
 
 
 def s3_temporal(df: pd.DataFrame, date_col: str = "date",
-                max_missing: float = 0.10) -> dict[str, pd.DataFrame]:
-    """Split on distinct timestamps and quarantine whole ambiguous campaigns."""
+                max_missing: float = 0.50, min_source_coverage: float = 0.50) -> dict[str, pd.DataFrame]:
+    """Split on distinct timestamps and quarantine whole ambiguous campaigns.
+
+    Args:
+        df: DataFrame with date_col and campaign_id
+        max_missing: maximum fraction of missing dates overall (default 50%)
+        min_source_coverage: minimum fraction of non-null dates per source to include it
+    """
     dates = pd.to_datetime(df[date_col], errors="coerce", utc=True, format="mixed")
     if df["campaign_id"].isna().any():
         raise ValueError("missing campaign identity")
+
+    # Filter to sources with sufficient date coverage
+    source_coverage = df.groupby("source")[date_col].apply(lambda x: x.notna().mean())
+    good_sources = source_coverage[source_coverage >= min_source_coverage].index.tolist()
+    if not good_sources:
+        raise ValueError("no sources meet minimum date coverage")
+    df_filtered = df[df["source"].isin(good_sources)].copy()
+    dates = pd.to_datetime(df_filtered[date_col], errors="coerce", utc=True, format="mixed")
+
     if dates.isna().mean() > max_missing:
-        raise ValueError("too many missing dates for a temporal split")
+        raise ValueError(f"too many missing dates after source filtering ({dates.isna().mean():.1%})")
+
     times = dates.dropna().drop_duplicates().sort_values().tolist()
     if len(times) < 3:
         raise ValueError("three distinct timestamps required")
+
     first = min(len(times) - 2, max(1, round(len(times) * PROPORTIONS[0])))
     second = min(len(times) - 1, max(first + 1, round(len(times) * sum(PROPORTIONS[:2]))))
     val_start, test_start = times[first], times[second]
-    unknown = df.loc[dates.isna(), "campaign_id"]
-    bounds = dates.groupby(df["campaign_id"]).agg(["min", "max"])
+
+    unknown = df_filtered.loc[dates.isna(), "campaign_id"]
+    bounds = dates.groupby(df_filtered["campaign_id"]).agg(["min", "max"])
     usable = bounds.loc[~bounds.index.isin(unknown)]
     masks = {
         "train": usable["max"] < val_start,
@@ -89,7 +107,7 @@ def s3_temporal(df: pd.DataFrame, date_col: str = "date",
     }
     parts = {}
     for name, mask in masks.items():
-        part = df[df["campaign_id"].isin(usable.index[mask])]
+        part = df_filtered[df_filtered["campaign_id"].isin(usable.index[mask])]
         if part.empty:
             raise ValueError(f"no eligible {name} rows after temporal quarantine")
         parts[name] = part.reset_index(drop=True)

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { CheckCircle2, XCircle, RefreshCw, BarChart3, Download } from "lucide-react";
 import { apiJson } from "../../utils/apiClient";
+import EvidenceAvailabilityBenchmark from "./EvidenceAvailabilityBenchmark";
 
 export function CaseLedgerView({ token, onLog }) {
   const [cases, setCases] = useState([]);
@@ -216,6 +217,11 @@ export function BenchmarksView({ benchmarks }) {
 
   return (
     <div className="space-y-4">
+      <EvidenceAvailabilityBenchmark
+        report={benchmarks.evidence_views}
+        releaseModelHash={benchmarks.training_report?.model_sha256}
+      />
+
       {/* Top KPI Grid */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 font-mono-hud">
         <div className="crt-panel p-3.5">

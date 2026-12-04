@@ -8,6 +8,7 @@ backend/*
 backend/artifacts/*
 !backend/artifacts/phishguard.json
 !backend/artifacts/phishguard.joblib
+!backend/artifacts/evidence_views.json
 !frontend/
 frontend/*
 !frontend/console/

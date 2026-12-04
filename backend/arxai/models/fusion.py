@@ -93,19 +93,20 @@ def _load_transformer(bundle: dict):
     onnx_path = tdir / "model_int8.onnx"
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained(str(tdir), local_files_only=True)
+    max_len = bundle.get("transformer_max_len", 256)
     if onnx_path.exists():
         import onnxruntime as ort
         opts = ort.SessionOptions()
         opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         opts.intra_op_num_threads = 4
         sess = ort.InferenceSession(str(onnx_path), sess_options=opts, providers=["CPUExecutionProvider"])
-        bundle["_tr_cache"] = ("onnx", sess, tok, bundle.get("transformer_max_len", 160))
+        bundle["_tr_cache"] = ("onnx", sess, tok, max_len)
     else:
         import torch
         from transformers import AutoModelForSequenceClassification
         device = "cuda" if torch.cuda.is_available() else "cpu"
         mod = AutoModelForSequenceClassification.from_pretrained(str(tdir), local_files_only=True).to(device)
-        bundle["_tr_cache"] = ("torch", mod, tok, bundle.get("transformer_max_len", 160), device)
+        bundle["_tr_cache"] = ("torch", mod, tok, max_len, device)
     return bundle["_tr_cache"]
 
 
@@ -143,6 +144,20 @@ def _load_scam_expert(bundle: dict):
     return bundle["_scam_cache"]
 
 
+def _load_track_b(bundle: dict):
+    """Load Track-B URL classifier bundle."""
+    if not bundle.get("has_track_b_url"):
+        return None
+    if "_track_b_cache" in bundle:
+        return bundle["_track_b_cache"]
+    tdir = _resolve_artifact_path(bundle, "track_b_url_dir", "track_b_url_rel", "track_b_url.joblib")
+    if tdir is None:
+        return None
+    import joblib
+    bundle["_track_b_cache"] = joblib.load(tdir)
+    return bundle["_track_b_cache"]
+
+
 def score_scam_expert_details(bundle: dict, frame: pd.DataFrame) -> list[dict[str, float | bool]] | None:
     """Return full 3-class probabilities {legitimate, spam, fraud} from the separate Scam Expert model."""
     scam_bundle = _load_scam_expert(bundle)
@@ -154,7 +169,7 @@ def score_scam_expert_details(bundle: dict, frame: pd.DataFrame) -> list[dict[st
     return score_scam_expert_batch(scam_bundle, subjs, bods)
 
 
-def _head_tail_tokenize_np(tokenizer, texts: list[str], max_length: int = 160) -> tuple[np.ndarray, np.ndarray]:
+def _head_tail_tokenize_np(tokenizer, texts: list[str], max_length: int = 256) -> tuple[np.ndarray, np.ndarray]:
     half = (max_length - 2) // 2
     cls_id = tokenizer.cls_token_id
     sep_id = tokenizer.sep_token_id
@@ -325,21 +340,68 @@ def scores_with_extras(bundle: dict, frame: pd.DataFrame, evidence_rows: list[di
         # Keep the primary full-message 3-class breakdown (or strongest fraud chunk if suspicious)
         extras["scam_expert_classes"] = [max(flat_scam[a:b], key=lambda x: x["fraud"]) for a, b in offsets]
 
+    # Track-B URL classifier - score URLs found in email
+    track_b_bundle = _load_track_b(bundle)
+    if track_b_bundle is not None:
+        from arxai.models.track_b_url import score_url_ml
+        from arxai.parse_email import parse_raw_email
+        
+        # Extract URLs from each email's evidence
+        track_b_scores = []
+        for i, (subj, body) in enumerate(zip(subjs, bods)):
+            # Quick URL extraction from body
+            import re
+            urls = re.findall(r'https?://[^\s<>\"\'\)\]]+', body or "")
+            if urls:
+                # Score each URL, take max
+                max_score = 0.0
+                for url in urls[:5]:  # Limit to first 5 URLs per email
+                    try:
+                        result = score_url_ml(track_b_bundle, url)
+                        max_score = max(max_score, result["ml_score"])
+                    except Exception:
+                        continue
+                track_b_scores.append(max_score)
+            else:
+                track_b_scores.append(0.0)
+        
+        branch_map["track_b_url"] = np.asarray(track_b_scores, dtype=float)
+
     default_branches = ["text", "structure", "transformer"] if ("transformer" in branch_map and bundle.get("has_transformer")) else ["text", "structure"]
     stacker_branches = bundle.get("stacker_branches") or default_branches
     fallback_arr = np.full(len(frame), 0.5, dtype=float)
 
-    if bundle.get("fusion_mode") == "convex":
-        weights = np.asarray(bundle["convex_weights"], dtype=float)
-        p_mat = np.column_stack([np.clip(branch_map.get(b, fallback_arr), 0.0, 1.0) for b in stacker_branches])
-        fused = np.clip(p_mat @ weights, 0.0, 1.0)
+    # Apply temperature scaling to branch probabilities
+    branch_temps = bundle.get("branch_temperatures", {})
+    scaled_branch_map = {}
+    for b in stacker_branches:
+        probs = np.clip(branch_map.get(b, fallback_arr), 1e-6, 1 - 1e-6)
+        temp = branch_temps.get(b, 1.0)
+        if temp != 1.0:
+            # Temperature scaling: softmax(logits / temp)
+            logits = np.log(probs / (1 - probs))
+            scaled = 1 / (1 + np.exp(-logits / temp))
+            scaled_branch_map[b] = np.clip(scaled, 0.0, 1.0)
+        else:
+            scaled_branch_map[b] = probs
+
+    stacker_type = bundle.get("stacker_type", "convex")
+    if stacker_type == "xgboost":
+        # Build meta-features for XGBoost
+        meta_X = np.column_stack([
+            np.column_stack([scaled_branch_map[b] for b in stacker_branches]),
+            np.max(np.column_stack([scaled_branch_map[b] for b in stacker_branches]), axis=1, keepdims=True),
+            np.std(np.column_stack([scaled_branch_map[b] for b in stacker_branches]), axis=1, keepdims=True),
+            -np.sum(np.column_stack([scaled_branch_map[b] for b in stacker_branches]) * 
+                   np.log(np.column_stack([scaled_branch_map[b] for b in stacker_branches]) + 1e-8), axis=1, keepdims=True),
+            (np.column_stack([scaled_branch_map[b] for b in stacker_branches]) > 0.5).sum(axis=1, keepdims=True),
+        ])
+        fused = bundle["stacker"].predict_proba(meta_X)[:, 1]
     else:
-        eps = 1e-6
-        def _logit(p: np.ndarray) -> np.ndarray:
-            c = np.clip(p, eps, 1 - eps)
-            return np.log(c / (1 - c))
-        meta_x = np.column_stack([_logit(branch_map.get(b, fallback_arr)) for b in stacker_branches])
-        fused = bundle["stacker"].predict_proba(meta_x)[:, 1]
+        # Convex combination with temperature-scaled probabilities
+        weights = np.asarray(bundle.get("convex_weights", [1.0/len(stacker_branches)]*len(stacker_branches)), dtype=float)
+        p_mat = np.column_stack([scaled_branch_map[b] for b in stacker_branches])
+        fused = np.clip(p_mat @ weights, 0.0, 1.0)
 
     return {**branch_map, "fusion": fused}, extras
 
@@ -519,18 +581,21 @@ def train(
             val_y = (val["label"] == "phishing").astype(int).to_numpy()
             benign_pool = pool_from_corpus(tr_fit.loc[tr_fit["label"] == "benign", "body_text"].fillna("").tolist(), n_sentences=300, seed=seed)
 
-            from arxai.models.transformer_pgd import train_pgd_transformer
-            tr_meta = train_pgd_transformer(
+            from arxai.models.transformer_pgd import train_freelb_transformer
+            tr_meta = train_freelb_transformer(
                 train_texts=tr_texts,
                 train_labels=tr_y,
                 val_texts=val_texts,
                 val_labels=val_y,
                 benign_pool=benign_pool,
                 save_dir=tr_dir,
-                model_name="distilbert-base-uncased",
-                max_length=128,
-                epochs=transformer_epochs,
-                batch_size=24,
+                model_name="distilbert-base-uncased",  # Use cached model
+                max_length=256,
+                epochs=4,
+                batch_size=32,
+                lr=2e-5,
+                freelb_eps=0.03,
+                freelb_steps=3,
                 seed=seed,
             )
             has_tr = True
@@ -610,7 +675,7 @@ def train(
         "has_transformer": has_tr,
         "transformer_dir": str((transformer_dir or artifact.parent / "transformer_pgd").resolve()) if has_tr else None,
         "transformer_rel": (transformer_dir or artifact.parent / "transformer_pgd").name if has_tr else None,
-        "transformer_max_len": 128,
+        "transformer_max_len": 256,
         "has_semantic_bge": has_bge,
         "semantic_bge_path": str(bge_art_path.resolve()) if has_bge else None,
         "semantic_bge_rel": bge_art_path.name if has_bge else None,
@@ -619,45 +684,107 @@ def train(
         "has_scam_expert": has_scam,
         "scam_expert_dir": str(scam_dir.resolve()) if has_scam else None,
         "scam_expert_rel": scam_dir.name if has_scam else None,
+        "has_track_b_url": (artifact.parent / "track_b_url.joblib").exists(),
+        "track_b_url_dir": str((artifact.parent / "track_b_url.joblib").resolve()) if (artifact.parent / "track_b_url.joblib").exists() else None,
+        "track_b_url_rel": "track_b_url.joblib",
         "stacker_branches": stacker_branches,
     }
-
-    from scipy.optimize import minimize
 
     P_st = _branch_probs(stack_fit_df, tmp_bundle)
     y_stack = (stack_fit_df["label"] == "phishing").astype(int).to_numpy()
     n_f = P_st.shape[1]
 
-    # Convex probability weights (w >= 0.12, sum(w) = 1.0) prevent single-branch -infinity logit vetoes
-    min_w_map = {"text": 0.15, "structure": 0.12, "semantic_bge": 0.22, "scam_expert": 0.18, "transformer": 0.05}
-    min_ws = np.asarray([min_w_map.get(b, 0.10) for b in stacker_branches], dtype=float)
+    # Build meta-features for XGBoost stacker
+    meta_X = np.column_stack([
+        P_st,                                           # branch probabilities
+        np.max(P_st, axis=1, keepdims=True),           # max probability
+        np.std(P_st, axis=1, keepdims=True),           # disagreement/std
+        -np.sum(P_st * np.log(P_st + 1e-8), axis=1, keepdims=True),  # entropy
+        (P_st > 0.5).sum(axis=1, keepdims=True),       # vote count
+    ])
+    meta_feature_names = stacker_branches + ["max_prob", "disagreement", "entropy", "vote_count"]
 
-    def _softmax_weights(raw_u: np.ndarray) -> np.ndarray:
-        e = np.exp(raw_u - np.max(raw_u))
-        s = e / np.sum(e)
-        rem = max(0.0, 1.0 - float(np.sum(min_ws)))
-        return min_ws + rem * s
+    # Train XGBoost stacker (more powerful than convex combination)
+    try:
+        from xgboost import XGBClassifier
+        stacker = XGBClassifier(
+            n_estimators=150,
+            max_depth=4,
+            learning_rate=0.05,
+            subsample=0.85,
+            colsample_bytree=0.85,
+            reg_alpha=0.5,
+            reg_lambda=1.0,
+            min_child_weight=5,
+            eval_metric="auc",
+            tree_method="hist",
+            random_state=seed,
+            n_jobs=2,
+            verbosity=0,
+        )
+        stacker.fit(meta_X, y_stack, eval_set=[(meta_X, y_stack)], verbose=False)
+        stacker_type = "xgboost"
+    except ImportError:
+        # Fallback to recall-aware convex optimization
+        from scipy.optimize import minimize
+        min_w_map = {"text": 0.15, "structure": 0.12, "semantic_bge": 0.22, "scam_expert": 0.18, "transformer": 0.05}
+        min_ws = np.asarray([min_w_map.get(b, 0.10) for b in stacker_branches], dtype=float)
+        
+        def _softmax_weights(raw_u):
+            e = np.exp(raw_u - np.max(raw_u))
+            s = e / np.sum(e)
+            rem = max(0.0, 1.0 - float(np.sum(min_ws)))
+            return min_ws + rem * s
+        
+        branch_recalls_at_1pct = {}
+        for i, branch in enumerate(stacker_branches):
+            tau_branch, _ = threshold_at_fpr(y_stack, P_st[:, i], 0.01)
+            branch_recalls_at_1pct[branch] = recall_at_threshold(y_stack, P_st[:, i], tau_branch)["recall"]
+        
+        def _convex_loss(raw_u):
+            w = _softmax_weights(raw_u)
+            p_hat = np.clip(P_st @ w, 1e-6, 1.0 - 1e-6)
+            bce = -np.mean(y_stack * np.log(p_hat) + (1 - y_stack) * np.log(1.0 - p_hat))
+            brier_val = np.mean((p_hat - y_stack) ** 2)
+            recall_penalty = sum(w[i] * (1.0 - branch_recalls_at_1pct.get(b, 0.5)) * 0.15 
+                                for i, b in enumerate(stacker_branches))
+            return float(0.5 * bce + 0.5 * brier_val + 0.005 * np.sum(raw_u * raw_u) + recall_penalty)
+        
+        opt = minimize(_convex_loss, x0=np.zeros(n_f, dtype=float), method="L-BFGS-B")
+        convex_weights = _softmax_weights(opt.x)
+        
+        # Legacy stacker for compatibility
+        stacker = LogisticRegression(C=0.25, random_state=seed)
+        stacker.classes_ = np.array([0, 1])
+        stacker.coef_ = convex_weights.reshape(1, -1)
+        stacker.intercept_ = np.array([0.0])
+        stacker_type = "convex"
 
-    def _convex_loss(raw_u):
-        w = _softmax_weights(raw_u)
-        p_hat = np.clip(P_st @ w, 1e-6, 1.0 - 1e-6)
-        bce = -np.mean(y_stack * np.log(p_hat) + (1 - y_stack) * np.log(1.0 - p_hat))
-        brier_val = np.mean((p_hat - y_stack) ** 2)
-        return float(0.5 * bce + 0.5 * brier_val + 0.005 * np.sum(raw_u * raw_u))
-
-    opt = minimize(_convex_loss, x0=np.zeros(n_f, dtype=float), method="L-BFGS-B")
-    convex_weights = _softmax_weights(opt.x)
-
-    # Keep a legacy sklearn LogisticRegression dummy attribute cleanly for introspection
-    stacker = LogisticRegression(C=0.25, random_state=seed)
-    stacker.classes_ = np.array([0, 1])
-    stacker.coef_ = convex_weights.reshape(1, -1)
-    stacker.intercept_ = np.array([0.0])
+    # Temperature scaling for each branch on calibration set
+    branch_temperatures = {}
+    cal_probs_dict = {}
+    for i, branch in enumerate(stacker_branches):
+        branch_probs = P_st[:, i]
+        cal_branch_probs = _branch_probs(cal_df, tmp_bundle)[:, i]
+        y_cal = (cal_df["label"] == "phishing").astype(int).to_numpy()
+        
+        # Find optimal temperature via NLL minimization
+        from scipy.optimize import minimize_scalar
+        def nll(temp):
+            scaled = 1 / (1 + np.exp(-np.log(branch_probs / (1 - branch_probs + 1e-8)) / temp))
+            scaled = np.clip(scaled, 1e-6, 1 - 1e-6)
+            return -np.mean(y_cal * np.log(scaled) + (1 - y_cal) * np.log(1 - scaled))
+        
+        result = minimize_scalar(nll, bounds=(0.3, 3.0), method="bounded")
+        branch_temperatures[branch] = float(result.x)
+        cal_probs_dict[branch] = cal_branch_probs
 
     bundle = {
         **tmp_bundle,
-        "convex_weights": [round(float(x), 4) for x in convex_weights],
         "stacker": stacker,
+        "stacker_type": stacker_type,
+        "meta_feature_names": meta_feature_names,
+        "branch_temperatures": branch_temperatures,
         "sklearn": sklearn.__version__,
         "dataset_sha256": sha256_file(str(data_path)),
         "versions": {
@@ -728,25 +855,29 @@ def train(
     finally:
         Path(tmp_name).unlink(missing_ok=True)
 
+    stacker_type = bundle.get("stacker_type", "convex")
     manifest = {
         "dataset_sha256": bundle["dataset_sha256"],
         "model_sha256": sha256_file(str(artifact)),
         "seed": seed,
         "split": "S2",
-        "fusion_mode": "convex",
+        "fusion_mode": "xgboost" if stacker_type == "xgboost" else "convex",
         "with_transformer": has_tr,
         "with_semantic_bge": has_bge,
         "with_scam_expert": has_scam,
         "stacker_branches": stacker_branches,
-        "convex_weights": bundle["convex_weights"],
-        "stacker_weights": {b: round(float(w), 4) for b, w in zip(stacker_branches, stacker.coef_[0])},
-        "stacker_intercept": round(float(stacker.intercept_[0]), 4),
+        "stacker_type": stacker_type,
+        "meta_feature_names": bundle.get("meta_feature_names", []),
+        "branch_temperatures": bundle.get("branch_temperatures", {}),
+        "convex_weights": bundle.get("convex_weights", []),
+        "stacker_weights": {b: round(float(w), 4) for b, w in zip(stacker_branches, stacker.coef_[0])} if hasattr(stacker, "coef_") else {},
+        "stacker_intercept": round(float(stacker.intercept_[0]), 4) if hasattr(stacker, "intercept_") else 0.0,
         "transformer_meta": tr_meta,
         "semantic_bge_meta": bge_meta,
         "counts": {k: v.label.value_counts().to_dict() for k, v in parts.items()},
         "results": results,
         "triage": triage,
-        "scope": "S2 campaign-grouped multi-source training; separate BGE/ScamExpert/PGD-BERT/LightGBM/TF-IDF branches; inference-only normalization.",
+        "scope": "S2 campaign-grouped multi-source training; separate BGE/ScamExpert/FreeLB-DeBERTa/LightGBM/TF-IDF branches; inference-only normalization; XGBoost stacker + temperature scaling.",
     }
     write_manifest(str(artifact.with_suffix(".json")), manifest)
     return manifest

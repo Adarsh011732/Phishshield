@@ -1,0 +1,491 @@
+{
+  "convex_weights": [
+    0.2201,
+    0.1578,
+    0.0786,
+    0.3356,
+    0.2079
+  ],
+  "counts": {
+    "test": {
+      "benign": 1221,
+      "phishing": 784
+    },
+    "train": {
+      "benign": 13621,
+      "phishing": 4411
+    },
+    "val": {
+      "benign": 1189,
+      "phishing": 776
+    }
+  },
+  "created_at": "2026-12-04T13:24:19+00:00",
+  "dataset_sha256": "70fe387948e4a28666a4a56426c5b93337acc0db07a3b7368580abfef58f47e6",
+  "fusion_mode": "convex",
+  "model_sha256": "147d6a3157b1efdc3c0e4045b40fc68a5ac8324f9c09c3283d898a3c40ea04eb",
+  "results": {
+    "fusion": {
+      "at_01pct_fpr": {
+        "fp": 0,
+        "fpr": 0.0,
+        "fpr_ci95": [
+          0.0,
+          0.00301663607619699
+        ],
+        "n_benign_support": 1221,
+        "n_neg": 1221,
+        "n_pos": 784,
+        "recall": 0.5063775510204082,
+        "recall_ci95": [
+          0.47077554304693453,
+          0.5419314324284195
+        ],
+        "tau": 0.7779019748625717,
+        "tp": 397
+      },
+      "brier_test": 0.0553897728864292,
+      "calibration": {
+        "achieved_fpr": 0.008375209380234505,
+        "allowed_fp": 5,
+        "n_benign": 597,
+        "target_fpr": 0.01
+      },
+      "calibration_01pct": {
+        "achieved_fpr": 0.0,
+        "allowed_fp": 0,
+        "n_benign": 597,
+        "target_fpr": 0.001
+      },
+      "campaign_bootstrap_1pct": {
+        "ci95": [
+          0.8242204593356659,
+          0.9330824131141927
+        ],
+        "mean": 0.8884470608225253,
+        "n_campaigns": 436
+      },
+      "ece_test": 0.15452799879683887,
+      "fp": 10,
+      "fpr": 0.00819000819000819,
+      "fpr_ci95": [
+        0.003934211769443024,
+        0.015009987618688752
+      ],
+      "n_benign_support": 1221,
+      "n_neg": 1221,
+      "n_pos": 784,
+      "recall": 0.889030612244898,
+      "recall_ci95": [
+        0.8649273631674538,
+        0.9101583555758235
+      ],
+      "tau": 0.6661696447678773,
+      "threshold": 0.6661696447678773,
+      "threshold_01pct": 0.7779019748625717,
+      "tp": 697
+    },
+    "scam_expert": {
+      "at_01pct_fpr": {
+        "fp": 1,
+        "fpr": 0.000819000819000819,
+        "fpr_ci95": [
+          2.0735090499478185e-05,
+          0.004554646977059712
+        ],
+        "n_benign_support": 1221,
+        "n_neg": 1221,
+        "n_pos": 784,
+        "recall": 0.08928571428571429,
+        "recall_ci95": [
+          0.07026278262266052,
+          0.11146134570751999
+        ],
+        "tau": 0.7329000000000001,
+        "tp": 70
+      },
+      "brier_test": 0.21950492455361598,
+      "calibration": {
+        "achieved_fpr": 0.008375209380234505,
+        "allowed_fp": 5,
+        "n_benign": 597,
+        "target_fpr": 0.01
+      },
+      "calibration_01pct": {
+        "achieved_fpr": 0.0,
+        "allowed_fp": 0,
+        "n_benign": 597,
+        "target_fpr": 0.001
+      },
+      "campaign_bootstrap_1pct": {
+        "ci95": [
+          0.20505815420300286,
+          0.3564980158730158
+        ],
+        "mean": 0.28027818630604756,
+        "n_campaigns": 436
+      },
+      "ece_test": 0.21716423940149626,
+      "fp": 11,
+      "fpr": 0.009009009009009009,
+      "fpr_ci95": [
+        0.004505598338277132,
+        0.016062312087921422
+      ],
+      "n_benign_support": 1221,
+      "n_neg": 1221,
+      "n_pos": 784,
+      "recall": 0.2767857142857143,
+      "recall_ci95": [
+        0.24571857425220336,
+        0.3095418437309032
+      ],
+      "tau": 0.47390000000000004,
+      "threshold": 0.47390000000000004,
+      "threshold_01pct": 0.7329000000000001,
+      "tp": 217
+    },
+    "semantic_bge": {
+      "at_01pct_fpr": {
+        "fp": 5,
+        "fpr": 0.004095004095004095,
+        "fpr_ci95": [
+          0.001330932864530863,
+          0.009530301516008612
+        ],
+        "n_benign_support": 1221,
+        "n_neg": 1221,
+        "n_pos": 784,
+        "recall": 0.45663265306122447,
+        "recall_ci95": [
+          0.42134699002541387,
+          0.49224560469805645
+        ],
+        "tau": 0.9851497411727906,
+        "tp": 358
+      },
+      "brier_test": 0.05574960034162662,
+      "calibration": {
+        "achieved_fpr": 0.008375209380234505,
+        "allowed_fp": 5,
+        "n_benign": 597,
+        "target_fpr": 0.01
+      },
+      "calibration_01pct": {
+        "achieved_fpr": 0.0,
+        "allowed_fp": 0,
+        "n_benign": 597,
+        "target_fpr": 0.001
+      },
+      "campaign_bootstrap_1pct": {
+        "ci95": [
+          0.5480720172684459,
+          0.6964462712397734
+        ],
+        "mean": 0.6316725715339098,
+        "n_campaigns": 436
+      },
+      "ece_test": 0.03379072951166855,
+      "fp": 10,
+      "fpr": 0.00819000819000819,
+      "fpr_ci95": [
+        0.003934211769443024,
+        0.015009987618688752
+      ],
+      "n_benign_support": 1221,
+      "n_neg": 1221,
+      "n_pos": 784,
+      "recall": 0.6326530612244898,
+      "recall_ci95": [
+        0.5978215199402688,
+        0.6664827135306176
+      ],
+      "tau": 0.982192099094391,
+      "threshold": 0.982192099094391,
+      "threshold_01pct": 0.9851497411727906,
+      "tp": 496
+    },
+    "structure": {
+      "at_01pct_fpr": {
+        "fp": 3,
+        "fpr": 0.002457002457002457,
+        "fpr_ci95": [
+          0.000506979870842618,
+          0.007163463331580204
+        ],
+        "n_benign_support": 1221,
+        "n_neg": 1221,
+        "n_pos": 784,
+        "recall": 0.6568877551020408,
+        "recall_ci95": [
+          0.6224761351305781,
+          0.6901140114195763
+        ],
+        "tau": 0.9332673719302743,
+        "tp": 515
+      },
+      "brier_test": 0.07708778997556476,
+      "calibration": {
+        "achieved_fpr": 0.006700167504187605,
+        "allowed_fp": 5,
+        "n_benign": 597,
+        "target_fpr": 0.01
+      },
+      "calibration_01pct": {
+        "achieved_fpr": 0.0,
+        "allowed_fp": 0,
+        "n_benign": 597,
+        "target_fpr": 0.001
+      },
+      "campaign_bootstrap_1pct": {
+        "ci95": [
+          0.7689872139629046,
+          0.8751329311607379
+        ],
+        "mean": 0.8265692736988326,
+        "n_campaigns": 436
+      },
+      "ece_test": 0.09638864632865461,
+      "fp": 31,
+      "fpr": 0.025389025389025387,
+      "fpr_ci95": [
+        0.01731432150927946,
+        0.0358453351670875
+      ],
+      "n_benign_support": 1221,
+      "n_neg": 1221,
+      "n_pos": 784,
+      "recall": 0.8278061224489796,
+      "recall_ci95": [
+        0.799521038028792,
+        0.853599066926885
+      ],
+      "tau": 0.75805188428269,
+      "threshold": 0.75805188428269,
+      "threshold_01pct": 0.9332673719302743,
+      "tp": 649
+    },
+    "text": {
+      "at_01pct_fpr": {
+        "fp": 0,
+        "fpr": 0.0,
+        "fpr_ci95": [
+          0.0,
+          0.00301663607619699
+        ],
+        "n_benign_support": 1221,
+        "n_neg": 1221,
+        "n_pos": 784,
+        "recall": 0.41709183673469385,
+        "recall_ci95": [
+          0.3823069330233367,
+          0.4525025872852383
+        ],
+        "tau": 0.9516007518409405,
+        "tp": 327
+      },
+      "brier_test": 0.08221082632496492,
+      "calibration": {
+        "achieved_fpr": 0.008375209380234505,
+        "allowed_fp": 5,
+        "n_benign": 597,
+        "target_fpr": 0.01
+      },
+      "calibration_01pct": {
+        "achieved_fpr": 0.0,
+        "allowed_fp": 0,
+        "n_benign": 597,
+        "target_fpr": 0.001
+      },
+      "campaign_bootstrap_1pct": {
+        "ci95": [
+          0.7232193725659293,
+          0.8707705810172065
+        ],
+        "mean": 0.7978770174938357,
+        "n_campaigns": 436
+      },
+      "ece_test": 0.14544591154024897,
+      "fp": 15,
+      "fpr": 0.012285012285012284,
+      "fpr_ci95": [
+        0.006891684020506797,
+        0.020181423999909173
+      ],
+      "n_benign_support": 1221,
+      "n_neg": 1221,
+      "n_pos": 784,
+      "recall": 0.7946428571428571,
+      "recall_ci95": [
+        0.7646440042366273,
+        0.8224061043251849
+      ],
+      "tau": 0.8672828620266123,
+      "threshold": 0.8672828620266123,
+      "threshold_01pct": 0.9516007518409405,
+      "tp": 623
+    },
+    "transformer": {
+      "at_01pct_fpr": {
+        "fp": 6,
+        "fpr": 0.004914004914004914,
+        "fpr_ci95": [
+          0.0018054237334825362,
+          0.010664825264917459
+        ],
+        "n_benign_support": 1221,
+        "n_neg": 1221,
+        "n_pos": 784,
+        "recall": 0.21301020408163265,
+        "recall_ci95": [
+          0.18483583223585304,
+          0.2433612919878797
+        ],
+        "tau": 0.8928984999656678,
+        "tp": 167
+      },
+      "brier_test": 0.13209231123689613,
+      "calibration": {
+        "achieved_fpr": 0.008375209380234505,
+        "allowed_fp": 5,
+        "n_benign": 597,
+        "target_fpr": 0.01
+      },
+      "calibration_01pct": {
+        "achieved_fpr": 0.0,
+        "allowed_fp": 0,
+        "n_benign": 597,
+        "target_fpr": 0.001
+      },
+      "campaign_bootstrap_1pct": {
+        "ci95": [
+          0.2608106031929817,
+          0.48157608147705977
+        ],
+        "mean": 0.37096605671366195,
+        "n_campaigns": 436
+      },
+      "ece_test": 0.18263821275974457,
+      "fp": 18,
+      "fpr": 0.014742014742014743,
+      "fpr_ci95": [
+        0.008759834548970112,
+        0.02319899763833915
+      ],
+      "n_benign_support": 1221,
+      "n_neg": 1221,
+      "n_pos": 784,
+      "recall": 0.36607142857142855,
+      "recall_ci95": [
+        0.3322712166637474,
+        0.40088318070556783
+      ],
+      "tau": 0.8523254394531251,
+      "threshold": 0.8523254394531251,
+      "threshold_01pct": 0.8928984999656678,
+      "tp": 287
+    }
+  },
+  "scope": "S2 campaign-grouped multi-source training; separate BGE/ScamExpert/PGD-BERT/LightGBM/TF-IDF branches; inference-only normalization.",
+  "seed": 13,
+  "semantic_bge_meta": {
+    "brier": 0.028203226037685117,
+    "calibration_1pct": {
+      "achieved_fpr": 0.009251471825063078,
+      "allowed_fp": 11,
+      "n_benign": 1189,
+      "target_fpr": 0.01
+    },
+    "counts": {
+      "test": 2005,
+      "train": 18032,
+      "val": 1965
+    },
+    "dim": 384,
+    "encoder_name": "Qdrant/bge-small-en-v1.5-onnx-Q",
+    "model_sha256": "b7f1fc496d40e6257123f1495c1b2fa4c5a04866dc4e11b366e1685594a43a13",
+    "pr_auc": 0.9912474843273108,
+    "roc_auc": 0.993337261194404,
+    "test_at_threshold": {
+      "fp": 2,
+      "fpr": 0.001638001638001638,
+      "fpr_ci95": [
+        0.00019843119113055105,
+        0.005904379095362775
+      ],
+      "n_benign_support": 1221,
+      "n_neg": 1221,
+      "n_pos": 784,
+      "recall": 0.8801020408163265,
+      "recall_ci95": [
+        0.8552856091754168,
+        0.9020146910873852
+      ],
+      "tau": 0.8463126420974733,
+      "tp": 690
+    }
+  },
+  "split": "S2",
+  "stacker_branches": [
+    "text",
+    "structure",
+    "transformer",
+    "semantic_bge",
+    "scam_expert"
+  ],
+  "stacker_intercept": 0.0,
+  "stacker_weights": {
+    "scam_expert": 0.2079,
+    "semantic_bge": 0.3356,
+    "structure": 0.1578,
+    "text": 0.2201,
+    "transformer": 0.0786
+  },
+  "transformer_meta": {
+    "backbone": "distilbert-base-uncased",
+    "device": "cpu",
+    "epochs": 2,
+    "history": [
+      {
+        "epoch": 1,
+        "loss": 0.6991014862433076,
+        "val_roc_auc": 0.8970875
+      },
+      {
+        "epoch": 2,
+        "loss": 0.5985217466950417,
+        "val_roc_auc": 0.9681500000000001
+      }
+    ],
+    "max_length": 128,
+    "onnx_audit": {
+      "cpu_p50_ms_fp32": 72.12,
+      "cpu_p50_ms_int8": 30.66,
+      "cpu_p95_ms_fp32": 102.64,
+      "cpu_p95_ms_int8": 38.2,
+      "decision_flip_rate_at_05": 0.04688,
+      "fp32_mb": 267.93,
+      "int8_mb": 67.34,
+      "max_abs_score_drift": 0.17824,
+      "mean_abs_score_drift": 0.03375
+    },
+    "pgd_eps": 0.05,
+    "pgd_steps": 1,
+    "train_samples_augmented": 1534,
+    "train_seconds": 1107.76,
+    "val_roc_auc": 0.9681500000000001
+  },
+  "triage": {
+    "benign_flagged": 30,
+    "benign_referred": 33,
+    "phishing_below_threshold": 43,
+    "phishing_flagged": 675,
+    "phishing_referred": 66,
+    "referred": 99,
+    "review_threshold": 0.6218180481329495,
+    "total": 2005
+  },
+  "with_scam_expert": true,
+  "with_semantic_bge": true,
+  "with_transformer": true
+}

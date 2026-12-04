@@ -158,10 +158,12 @@ export default function App() {
         receivedResult = true;
         setScanProgress(100);
         setScanResult(direct);
+        const fusionScore = direct.scores?.fusion;
+        const scoreText = Number.isFinite(fusionScore) ? `${(fusionScore * 100).toFixed(2)}%` : "unavailable";
         pushTerminalLines([
           {
             level: direct.action === "flag" ? "alert" : "ok",
-            line: `[VERDICT] action=${direct.action.toUpperCase()} | fusion=${(direct.scores?.fusion * 100).toFixed(2)}% | latency=${direct.latency_ms}ms`,
+            line: `[VERDICT] action=${direct.action.toUpperCase()} | fusion=${scoreText} | latency=${direct.latency_ms}ms`,
           },
         ]);
       }

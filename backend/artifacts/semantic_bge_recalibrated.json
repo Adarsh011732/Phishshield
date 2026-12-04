@@ -1,0 +1,57 @@
+{
+  "calibration_01pct": {
+    "achieved_fpr": 0.0008410428931875525,
+    "allowed_fp": 1,
+    "n_benign": 1189,
+    "target_fpr": 0.001
+  },
+  "calibration_1pct": {
+    "achieved_fpr": 0.009251471825063078,
+    "allowed_fp": 11,
+    "n_benign": 1189,
+    "target_fpr": 0.01
+  },
+  "created_at": "2026-12-04T13:38:04+00:00",
+  "dim": 384,
+  "encoder_name": "Qdrant/bge-small-en-v1.5-onnx-Q",
+  "model_sha256": "b37745c2913b9ec4f9fbbb4ca90422c2a86e3e858ca4b9e6ab371907a47754c0",
+  "new_threshold_01pct": 0.9814850091934205,
+  "new_threshold_1pct": 0.8463126420974733,
+  "old_threshold": 0.8463126420974733,
+  "test_at_01pct_threshold": {
+    "fp": 0,
+    "fpr": 0.0,
+    "fpr_ci95": [
+      0.0,
+      0.00301663607619699
+    ],
+    "n_benign_support": 1221,
+    "n_neg": 1221,
+    "n_pos": 784,
+    "recall": 0.6377551020408163,
+    "recall_ci95": [
+      0.603004240851381,
+      0.671465465943565
+    ],
+    "tau": 0.9814850091934205,
+    "tp": 500
+  },
+  "test_at_1pct_threshold": {
+    "fp": 2,
+    "fpr": 0.001638001638001638,
+    "fpr_ci95": [
+      0.00019843119113055105,
+      0.005904379095362775
+    ],
+    "n_benign_support": 1221,
+    "n_neg": 1221,
+    "n_pos": 784,
+    "recall": 0.8801020408163265,
+    "recall_ci95": [
+      0.8552856091754168,
+      0.9020146910873852
+    ],
+    "tau": 0.8463126420974733,
+    "tp": 690
+  }
+}

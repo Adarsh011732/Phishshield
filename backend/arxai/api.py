@@ -43,9 +43,25 @@ from arxai.xai import (
     compute_adr_and_baselines,
     generate_counterfactuals,
     structural_shap_drivers,
+    transformer_integrated_gradients,
 )
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def _get_transformer_torch(bundle: dict):
+    """Return (model, tokenizer, max_len, device) for PyTorch transformer if available."""
+    if not bundle.get("has_transformer"):
+        return None
+    loaded = bundle.get("_tr_cache")
+    if not loaded:
+        return None
+    kind = loaded[0]
+    if kind == "torch":
+        _, model, tokenizer, max_len, device = loaded
+        return model, tokenizer, max_len, device
+    return None
+
 
 _STUFFING_POOL = [
     "Confidentiality Notice: This electronic transmission and any attachments are intended solely for the named recipient and may contain privileged corporate information.",
@@ -80,6 +96,7 @@ def inspect_message(raw: bytes, bundle: dict, model_id: str, feature_names, evid
         evidence = parse_raw_email(raw, extract_ocr=True)
     fields = structural_features(evidence)
     subject = evidence["headers"]["subject"]
+    auth_results = evidence["headers"]["auth_results"]
     visible_body = evidence["text"]["visible"] or evidence["text"]["plain"] or ""
     ocr_text = evidence.get("ocr_text", "") or ""
     hidden_text = evidence["text"].get("hidden", "") or ""
@@ -94,8 +111,10 @@ def inspect_message(raw: bytes, bundle: dict, model_id: str, feature_names, evid
             "links": int(fields["n_urls"]),
             "attachments": int(fields["n_attachments"]),
             "link_target_mismatches": int(fields["n_href_mismatch"]),
+            "subject_available": bool(subject.strip()),
             "body_available": bool(body_for_scoring),
-            "authentication_verified": bool(evidence["headers"]["auth_results"].get("trusted_source", False)),
+            "authentication_header_present": bool(auth_results.get("raw", "").strip()),
+            "authentication_verified": bool(auth_results.get("trusted_source", False)),
             "brand_claim_mismatch": bool(fields.get("brand_claim_mismatch", 0)),
             "hidden_chars": int(fields.get("hidden_chars", 0)),
             "ocr_chars": len(ocr_text),
@@ -133,6 +152,19 @@ def inspect_message(raw: bytes, bundle: dict, model_id: str, feature_names, evid
         result["token_heatmap"] = tok_attrs[:450]
         result["drift_telemetry"] = drift
         result["structural_drivers"] = structural_shap_drivers(bundle, fields, top_k=6) if bundle.get("format", 1) >= 2 else []
+
+        # Transformer Integrated Gradients (PyTorch only; ONNX runtime doesn't support gradients)
+        tr_torch = _get_transformer_torch(bundle)
+        if tr_torch is not None:
+            model, tokenizer, max_len, device = tr_torch
+            joined_for_tr = normalize(subject + "\n" + body_for_scoring)
+            try:
+                tr_ig = transformer_integrated_gradients(model, tokenizer, joined_for_tr, steps=20, device=device)
+                result["transformer_attributions"] = tr_ig[:450]
+            except Exception as exc:
+                logging.getLogger("arxai").warning("Transformer IG failed: %s", exc)
+                result["transformer_attributions"] = []
+
         result["counterfactual"] = generate_counterfactuals(
             _score_fn, subject, body_for_scoring, tok_attrs, bundle["threshold"],
             max_edits=3, orig_score=values["fusion"],
@@ -141,7 +173,7 @@ def inspect_message(raw: bytes, bundle: dict, model_id: str, feature_names, evid
             "subject": subject,
             "from": evidence["headers"]["from"],
             "reply_to": evidence["headers"]["reply_to"],
-            "auth_results": evidence["headers"]["auth_results"],
+            "auth_results": auth_results,
             "visible_text": visible_body[:8000],
             "hidden_text": hidden_text[:2000],
             "ocr_text": ocr_text[:2000],
@@ -233,6 +265,13 @@ class AttackSimRequest(BaseModel):
         "homoglyph", "zero_width", "bidi", "ascii_smuggling",
         "tokenbreak", "synonym", "typo", "stuffing_append", "stuffing_interleave",
     ]
+
+
+class ExplainRequest(BaseModel):
+    subject: str = Field("", max_length=2000)
+    body_text: str = Field(..., min_length=1, max_length=200_000)
+    sender: str = Field("", max_length=1000)
+    branches: list[str] | None = Field(default=None, description="Branches to explain: text, structure, transformer, semantic_bge, scam_expert")
 
 
 def create_app(model_path=None, database=None):
@@ -436,6 +475,7 @@ def create_app(model_path=None, database=None):
             return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
         return {
             "benchmarks": _read("artifacts/benchmarks.json"),
+            "evidence_views": _read("artifacts/evidence_views.json"),
             "training_report": _read("artifacts/phishguard.json"),
             "external_zenodo": _read("artifacts/external_zenodo_v3.json"),
             "track_b_url": _read("artifacts/track_b_url.json"),
@@ -494,6 +534,117 @@ def create_app(model_path=None, database=None):
                 ),
             },
         ]
+
+    @app.post("/v1/explain", dependencies=[Depends(scan_access)])
+    async def explain(payload: ExplainRequest):
+        def _explain():
+            bundle = app.state.model
+            raw = f"From: {payload.sender}\r\nSubject: {payload.subject}\r\n\r\n{payload.body_text}".encode("utf-8", errors="replace")
+            evidence = parse_raw_email(raw, extract_ocr=True)
+            fields = structural_features(evidence)
+            subject = evidence["headers"]["subject"]
+            visible_body = evidence["text"]["visible"] or evidence["text"]["plain"] or ""
+            ocr_text = evidence.get("ocr_text", "") or ""
+            hidden_text = evidence["text"].get("hidden", "") or ""
+            body_for_scoring = (visible_body + ("\n[OCR_EXTRACTED]: " + ocr_text if ocr_text else "")).strip()
+
+            if not body_for_scoring or evidence["parser"]["status"] == "error":
+                return {"error": "Insufficient readable email evidence"}
+
+            frame = pd.DataFrame([{"subject": subject, "body_text": body_for_scoring, "sender": evidence["headers"]["from"]}])
+            ev_list = [evidence] if bundle.get("format", 1) >= 2 else None
+            values, _ = scores_with_extras(bundle, frame, evidence_rows=ev_list)
+            values = {name: round(float(value[0]), 5) for name, value in values.items()}
+
+            # Determine which branches to explain
+            all_branches = ["text", "structure"]
+            if bundle.get("has_transformer"):
+                all_branches.append("transformer")
+            if bundle.get("has_semantic_bge"):
+                all_branches.append("semantic_bge")
+            if bundle.get("has_scam_expert"):
+                all_branches.append("scam_expert")
+
+            requested = payload.branches or all_branches
+            requested = [b for b in requested if b in all_branches]
+
+            explanations = {}
+
+            # Text branch (TF-IDF) - token attributions
+            if "text" in requested:
+                tok_attrs = _linear_token_attributions(bundle["text"], subject, body_for_scoring)
+                explanations["text"] = {
+                    "type": "token_attribution",
+                    "method": "linear_coefficient_mapping",
+                    "tokens": tok_attrs[:450],
+                }
+
+            # Structure branch (LightGBM) - SHAP
+            if "structure" in requested and bundle.get("format", 1) >= 2:
+                struct_drivers = structural_shap_drivers(bundle, fields, top_k=10)
+                explanations["structure"] = {
+                    "type": "feature_attribution",
+                    "method": "tree_shap",
+                    "drivers": struct_drivers,
+                }
+
+            # Transformer branch - Integrated Gradients
+            if "transformer" in requested and bundle.get("has_transformer"):
+                tr_torch = _get_transformer_torch(bundle)
+                if tr_torch is not None:
+                    model, tokenizer, max_len, device = tr_torch
+                    joined_for_tr = normalize(subject + "\n" + body_for_scoring)
+                    try:
+                        tr_ig = transformer_integrated_gradients(model, tokenizer, joined_for_tr, steps=20, device=device)
+                        explanations["transformer"] = {
+                            "type": "token_attribution",
+                            "method": "integrated_gradients",
+                            "tokens": tr_ig[:450],
+                        }
+                    except Exception as exc:
+                        explanations["transformer"] = {"error": str(exc)}
+                else:
+                    explanations["transformer"] = {"error": "Transformer not available as PyTorch model (ONNX only)"}
+
+            # Semantic BGE branch - gradient w.r.t. CLS embedding (placeholder)
+            if "semantic_bge" in requested and bundle.get("has_semantic_bge"):
+                explanations["semantic_bge"] = {
+                    "type": "embedding_attribution",
+                    "method": "gradient_cls_embedding",
+                    "note": "Not yet implemented - requires gradient access to BGE encoder",
+                }
+
+            # Scam Expert branch - 3-class SHAP (placeholder)
+            if "scam_expert" in requested and bundle.get("has_scam_expert"):
+                explanations["scam_expert"] = {
+                    "type": "class_attribution",
+                    "method": "shap_3class",
+                    "note": "Not yet implemented - requires SHAP on ONNX fraud head",
+                }
+
+            # Fusion weights (convex combination)
+            fusion_info = {}
+            if bundle.get("fusion_mode") == "convex":
+                stacker_branches = bundle.get("stacker_branches", [])
+                convex_weights = bundle.get("convex_weights", [])
+                fusion_info = {
+                    "mode": "convex",
+                    "weights": dict(zip(stacker_branches, convex_weights)),
+                }
+            else:
+                fusion_info = {"mode": "logistic_stacker"}
+
+            return {
+                "subject": subject,
+                "body_text": body_for_scoring[:5000],
+                "scores": values,
+                "fusion": fusion_info,
+                "explanations": explanations,
+                "available_branches": all_branches,
+                "requested_branches": requested,
+            }
+
+        return await run_in_threadpool(_explain)
 
     @app.get("/v1/scans", dependencies=[Depends(analyst_access)])
     def history(before: int = Query(2**63-1, ge=1, le=2**63-1), limit: int = Query(50, ge=1, le=100), pending: bool = False):

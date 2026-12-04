@@ -20,6 +20,14 @@ npm run build
 
 Double-click `Start-FullStack.cmd` on Windows or run `npm start`. Open [PhishGuard](http://127.0.0.1:3000/). To run checks locally, use `npm run test:node` for Express and `python -m pytest backend/tests -q` for Python.
 
+## Evidence-aware email triage
+
+Scan an email to see whether it supplied a subject, readable text, and sender authentication evidence. Messages without readable evidence can be referred for manual review even when the detector cannot return a score.
+
+Open [Benchmarks](http://127.0.0.1:3000/console#benchmarks) to compare how three review policies respond when emails arrive with a missing subject or a partial body. The dashboard shows how many phishing messages were flagged, how many benign messages were flagged, and how many cases required human review for each evidence view.
+
+The [paired evidence report](backend/artifacts/evidence_views.json) records an exploratory study on 732 archived messages using an earlier model. The [research protocol](docs/9_PUBLICATION_RESEARCH_PROTOCOL.md) describes the independent evaluation needed to measure the effect on emails from new sources.
+
 ## Run the Python workspace directly
 
 On Windows, double-click `Start-PhishGuard.cmd` and keep its terminal open while using the website. The launcher works from any working directory. For manual startup in PowerShell:

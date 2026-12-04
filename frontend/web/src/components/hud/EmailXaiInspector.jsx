@@ -30,6 +30,9 @@ export default function EmailXaiInspector({
   };
 
   const verdict = scanResult?.action;
+  const evidence = scanResult?.evidence;
+  const fusionScore = scanResult?.scores?.fusion;
+  const hasScore = Number.isFinite(fusionScore);
 
   return (
     <div className="space-y-4">
@@ -133,27 +136,55 @@ export default function EmailXaiInspector({
                   </div>
                   <div className="text-lg font-bold text-white">
                     {verdict === "flag"
-                      ? "QUARANTINE / PHISHING LOCKED"
+                      ? "Flagged as possible phishing"
                       : verdict === "review"
-                      ? "ESCALATE FOR HUMAN REVIEW"
-                      : "BELOW THRESHOLD (VERIFIED SAFE)"}
+                      ? "Needs human review"
+                      : "Below the flag threshold"}
                   </div>
                   <div className="font-mono-hud text-xs text-slate-400">{scanResult.reason}</div>
                 </div>
               </div>
 
-              <div className="text-right font-mono-hud">
-                <div className="text-3xl font-bold crt-text-glow">
-                  {(scanResult.scores.fusion * 100).toFixed(1)}%
+              {hasScore && (
+                <div className="text-right font-mono-hud">
+                  <div className="text-3xl font-bold crt-text-glow">
+                    {(fusionScore * 100).toFixed(1)}%
+                  </div>
+                  <div className="text-[11px] text-[var(--muted)]">
+                    Combined model score · Flag threshold {(scanResult.threshold * 100).toFixed(2)}%
+                  </div>
                 </div>
-                <div className="text-[11px] text-[var(--muted)]">
-                  FUSION PROB · TAU {(scanResult.threshold * 100).toFixed(2)}%
-                </div>
-              </div>
+              )}
             </div>
 
+            {evidence && (
+              <section className="crt-panel p-4" aria-labelledby="scan-evidence-title">
+                <h3 id="scan-evidence-title" className="text-sm font-bold text-white">Evidence available to the scanner</h3>
+                <dl className="mt-3 grid gap-3 text-xs sm:grid-cols-3">
+                  <div>
+                    <dt className="text-slate-400">Subject</dt>
+                    <dd className="mt-1 text-slate-200">{evidence.subject_available ? "Present" : "Unavailable"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">Readable text</dt>
+                    <dd className="mt-1 text-slate-200">{evidence.body_available ? "Present" : "Unavailable"}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">Sender authentication results</dt>
+                    <dd className="mt-1 text-slate-200">
+                      {evidence.authentication_verified
+                        ? "From a trusted source"
+                        : evidence.authentication_header_present
+                        ? "Reported in the email (unverified)"
+                        : "Unavailable"}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+            )}
+
             {/* Token Heatmap + Hover Inspector */}
-            <div className="crt-panel p-4">
+            <div className="crt-panel p-4" hidden={!hasScore}>
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="font-mono-hud text-xs uppercase tracking-widest crt-text-glow">
                   TOKEN ATTRIBUTION HEATMAP (TF-IDF + NORMALIZER SKELETON)
@@ -191,7 +222,7 @@ export default function EmailXaiInspector({
             </div>
 
             {/* TreeSHAP Structural Drivers + Counterfactual Minimal Edits */}
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className={hasScore ? "grid gap-4 md:grid-cols-2" : "hidden"}>
               <div className="crt-panel p-4">
                 <div className="mb-2 font-mono-hud text-xs uppercase tracking-widest crt-text-glow">
                   STRUCTURAL &amp; TYPED ENTITY TREESHAP DRIVERS

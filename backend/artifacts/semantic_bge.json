@@ -11,7 +11,7 @@
     "train": 18032,
     "val": 1965
   },
-  "created_at": "2026-11-28T12:46:14+00:00",
+  "created_at": "2026-12-04T13:11:22+00:00",
   "dim": 384,
   "encoder_name": "Qdrant/bge-small-en-v1.5-onnx-Q",
   "model_sha256": "b7f1fc496d40e6257123f1495c1b2fa4c5a04866dc4e11b366e1685594a43a13",
