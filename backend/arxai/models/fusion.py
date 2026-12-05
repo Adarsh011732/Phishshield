@@ -592,7 +592,7 @@ def train(
                 model_name="distilbert-base-uncased",  # Use cached model
                 max_length=256,
                 epochs=4,
-                batch_size=32,
+                batch_size=8,
                 lr=2e-5,
                 freelb_eps=0.03,
                 freelb_steps=3,
