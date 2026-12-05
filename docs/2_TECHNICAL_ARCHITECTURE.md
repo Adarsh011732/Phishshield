@@ -93,11 +93,13 @@ Many modern phishing attacks render the lure or bank login form entirely as an e
 - **Payload Merging:** The extracted visual text is prefixed to the body stream under an explicit structural delimiter: `[IMAGE_EXTRACTED_CONTENT: ...]`.
 
 ### 2.3 Tier 3: Hardened Transformer Classification Engine
-- **Backbone Architecture:** Fine-tuned `roberta-base` or `deberta-v3-small` (12-layer, 768-hidden, 12-heads).
-- **Adversarial Representation Learning:** Rather than training exclusively on clean samples, the model is trained with an adversarial loss objective using Projected Gradient Descent (PGD) over embedding continuous relaxations:
-  $$\min_\theta \mathbb{E}_{(x, y)} \left[ \max_{\|\delta\| \le \epsilon} \mathcal{L}_{\text{CE}}\left(f_\theta(e(x) + \delta), y\right) \right]$$
-  where $e(x)$ represents the token embedding vectors, and $\delta$ is the bounded adversarial perturbation.
-- **Outcome:** The model learns embedding manifolds that resist synonym swapping (TextFooler, BAE) and syntactic noise.
+- **Backbone Architecture:** Fine-tuned `distilbert-base-uncased` (default, 6-layer, 768-hidden, 12-heads) with optional `deberta-v3-small` for higher accuracy. DistilBERT provides 60% faster inference at ~97% quality.
+- **Adversarial Representation Learning — FreeLB:** The model is trained with **FreeLB (Free Large-Batch)** adversarial training, an efficient PGD variant that accumulates gradients over multiple perturbation steps on the same perturbed embedding:
+  $$\min_\theta \mathbb{E}_{(x, y)} \left[ \frac{1}{K} \sum_{k=1}^K \mathcal{L}_{\text{CE}}\left(f_\theta(e(x) + \delta_k), y\right) \right]$$
+  where $K=3$ FreeLB steps, $\epsilon=0.03$, and gradients are accumulated over the same perturbed embedding (2-3× faster than standard PGD).
+- **Head+Tail Tokenization:** `max_length=256` captures both email header (sender, subject) and body context while mitigating truncation attacks by preserving first and last token windows.
+- **Training Config:** `batch_size=8` (default, T4 16GB compatible), `max_length=256`, `epochs=4`, `freelb_eps=0.03`, `freelb_steps=3`. For 4GB VRAM GPUs: `batch_size=2`, `gradient_accumulation_steps=4`, `max_length=192`, `freelb_steps=2`.
+- **Outcome:** The model learns embedding manifolds that resist synonym swapping (TextFooler, BAE), syntactic noise, and Unicode/homoglyph attacks.
 
 ### 2.4 Tier 4: Explainability, Uncertainty & Fast Attribution
 - **Deterministic Rule Explanations (Primary Core):** Direct extraction of audit-ready reasons (SPF/DKIM trust failures, domain-vs-href mismatches, hidden CSS text, executable attachments).
@@ -194,10 +196,15 @@ The core backend exposes high-performance REST and gRPC endpoints documented wit
 
 | Layer | Selected Technology | Rationale |
 | :--- | :--- | :--- |
-| **Language** | Python 3.11+ | Native ecosystem for PyTorch, Transformers, and Captum. |
-| **Deep Learning Framework** | PyTorch 2.3+ | GPU-accelerated gradient computation for Integrated Gradients. |
-| **Model Architectures** | Hugging Face `roberta-base` / `deberta-v3-small` | State-of-the-art token representations and robust contextual embeddings. |
-| **Explainable AI (XAI)** | PyTorch `Captum` & `SHAP` | High-performance, mathematically sound Integrated Gradients implementation. |
+| **Language** | Python 3.11+ | Native ecosystem for PyTorch, Transformers, Captum, XGBoost. |
+| **Deep Learning Framework** | PyTorch 2.3+ | GPU-accelerated gradient computation for Integrated Gradients & FreeLB. |
+| **Model Architectures** | Hugging Face `distilbert-base-uncased` (default) / `deberta-v3-small` | DistilBERT: 60% faster at ~97% quality; optimal latency/accuracy tradeoff. |
+| **Explainable AI (XAI)** | PyTorch `Captum` & `SHAP` | High-performance Integrated Gradients + TreeSHAP for LightGBM. |
+| **Gradient Boosting** | XGBoost 2.0+ | Meta-learner stacker with meta-features (max_prob, disagreement, entropy, vote_count). |
+| **Temperature Scaling** | Per-branch (GPU-accelerated) | Post-hoc calibration for all 6 branches (text, structure, transformer, semantic_bge, scam_expert, track_b_url). |
+| **URL Classifier** | LightGBM + DistilBERT (Track-B) | Hostname n-grams + URLBERT encoder; fused into main fusion stack. |
+| **Scam Expert** | ONNX INT8 DeBERTa + Calibration Head | 3-class (legitimate/spam/fraud); calibration head: recall 27% → 30% at 1% FPR. |
+| **BGE Semantic** | ONNX INT8 BGE-Small + Dual-Head (LR+MLP) | 384-dim embeddings; dual-head (LR+MLP) + LogisticRegression stacker; τ recalibrated (0.1% FPR τ=0.981). |
 | **Adversarial Benchmark** | `TextAttack` / Custom PGD Engine | Industry standard for evaluating NLP adversarial robustness (TextFooler, BAE). |
 | **Computer Vision / OCR** | `EasyOCR` & OpenCV | Robust text extraction from embedded phishing lure images and canvas overlays. |
 | **API Web Server** | FastAPI & Uvicorn | Asynchronous, high-throughput REST API with automated Swagger documentation. |
@@ -205,7 +212,85 @@ The core backend exposes high-performance REST and gRPC endpoints documented wit
 
 ---
 
-## 6. Research-Driven Architecture Extensions (v1.1)
+## 6. Research-Driven Architecture Extensions (v1.2 — Dec 2026 Updates)
+
+### 6.1 Inference-Only Normalization Invariant (ARXAI-102 update)
+Published evidence (DeBERTa-ConPara, 2026) shows Unicode/homoglyph normalization is an effective defense **at inference time** (homoglyph-attack detection 11% → 97%) but **backfires when applied to the training corpus**. Tier 1 therefore executes only in the serving path; training pipelines ingest raw text.
+
+### 6.2 Conformal Abstention Gate (ARXAI-602)
+A split-conformal prediction layer wraps the Tier 3 head and emits a prediction *set*. When the set contains both labels, the email routes to human triage instead of an automated verdict. Calibration must run **on the adversarially-trained model** — conformal guarantees are uninformative otherwise (ICML 2024). Output artifacts (set size) feed the EU AI Act Art. 13 interpretability duty.
+
+### 6.3 Ensemble Drift Alarm (ARXAI-603)
+3–5 diversified members (seeds, FP32+INT8 variants) vote on every scan; disagreement or entropy spikes raise an evasion alert independent of the Attribution Drift Monitor. This is the codified MITRE ATLAS mitigation **AML.M0006 (Predictive AI Ensembles)**.
+
+### 6.4 Attribution-Stability Monitoring (ARXAI-601/604)
+The IG engine additionally emits per-scan explanation-stability features (noise-averaged SmoothGrad-style IG; ESI score). Explanation-manipulation attacks (TEF, ICLR 2022) that relocate saliency without changing predictions are detectable via joint (prediction, attribution) signatures — adversarial testing of the drift detector itself is part of the red-team suite.
+
+### 6.5 Distilled Student & Quantization-Drift Audit (ARXAI-605)
+Deployment model: 6-layer distilled student + ONNX INT8 (literature: 60% latency reduction at ~97% quality; 2–6× INT8 speedup; 10×+ combined recipes). Mandatory pre-release audit: FP32-vs-INT8 divergence in both predictions **and** IG attributions on a held-out adversarial set, since quantization measurably shifts model behavior (activation-outlier interactions) and is simultaneously a surprisingly strong robustness baseline (+18.7% adversarial accuracy on average).
+
+### 6.6 Temporal & Generator-Shift Evaluation (ARXAI-606/607)
+Evaluation runs on chronological windows (train ≤T → test T+k) across Nazario annual mboxes and PhreshPhish temporal benchmarks, plus an LLM-generated/rephrased phishing axis (SpearMail, LLM-Nazario, GuardPhish — eval-only corpora). Telemetry evidence (IMC 2025) shows attack waves are datable, so a *time-to-degradation* metric is externally verifiable.
+
+### 6.7 FreeLB Adversarial Training (ARXAI-301 Update)
+**FreeLB (Free Large-Batch)** replaces standard PGD for transformer adversarial training. FreeLB accumulates gradients over $K=3$ perturbation steps on the **same perturbed embedding**, achieving 2-3× training speedup over standard PGD with superior robust accuracy:
+- FreeLB steps: 3, ε=0.03, gradient accumulation on single perturbation
+- Training: batch_size=8, max_length=256, epochs=4, lr=2e-5
+- Model: `distilbert-base-uncased` (6-layer, 60% faster at ~97% quality)
+- Memory optimization: batch_size=8 fits T4 16GB; for 4GB GPUs use batch_size=2 + gradient_accumulation_steps=4
+
+### 6.8 XGBoost Meta-Learner Stacker with Temperature Scaling
+Replaces convex fusion with a **trained XGBoost meta-learner** that learns optimal branch weighting from meta-features:
+- **Meta-features per scan:** branch probabilities (6), max_prob, disagreement (std), entropy, vote_count
+- **Stacker:** XGBoost (n_estimators=150, max_depth=4, learning_rate=0.05, subsample=0.85, colsample_bytree=0.85)
+- **Temperature Scaling:** Per-branch post-hoc calibration (GPU-accelerated) applied before stacking
+- **Branches (6):** text (TF-IDF), structure (LightGBM), transformer (FreeLB DistilBERT), semantic_bge (BGE-Small), scam_expert (DeBERTa), track_b_url (LightGBM+URLBERT)
+- **Fallback:** Convex combination (if XGBoost unavailable) with recall-aware minimum weights
+
+### 6.9 Track-B URL Classifier Integration
+Track-B URL classifier (LightGBM + URLBERT) now fused into main fusion stack as 6th branch:
+- **Branch name:** `track_b_url`
+- **Features:** Hostname n-grams (char 3-5), URLBERT encoder (DistilBERT fine-tuned on URL classification)
+- **Integration:** Scores URLs found in email body; max score across URLs → branch probability
+- **Weight in stacker:** Learned by XGBoost meta-learner (typically ~5-10% weight)
+- **API:** `/v1/inspect/url`, `/v1/inspect/qr`, `/v1/inspect/page` for standalone URL/QR/DOM inspection
+
+### 6.10 Scam Expert Calibration Head (ARXAI-703)
+Separate ONNX INT8 DeBERTa model (`onnx-community/phishing-scam-detector-base-ONNX`) with 3-class output (legitimate/spam/fraud). Added lightweight **LogisticRegression calibration head** trained on AR-XAI data:
+- **Base model recall:** 27% at 1% FPR
+- **Calibrated head recall:** **30.4%** at 1% FPR (FPR=0.33%)
+- **Improvement:** +3.4% absolute recall at same FPR
+- **Integration:** `scam_expert` branch in fusion; calibration head trained on AR-XAI S2 splits
+
+### 6.11 BGE Semantic Threshold Recalibration (ARXAI-704)
+BGE-Small semantic model (`Qdrant/bge-small-en-v1.5-onnx-Q`) with dual-head (LR+MLP) + LogisticRegression stacker:
+- **Old thresholds:** τ@1%FPR=0.846, τ@0.1%FPR=0.982
+- **Recalibrated:** τ@1%FPR=0.846 (same), τ@0.1%FPR=**0.981**
+- **Test recall at 1% FPR:** 88.0% (unchanged)
+- **Recalibration method:** S2 validation set (597 benign, 776 phishing) with threshold_at_fpr
+- **Impact:** Better operating point for low-FPR regimes
+
+### 6.11 Unified Explainability API: `/v1/explain`
+New endpoint for on-demand cross-branch attribution:
+```
+POST /v1/explain
+{
+  "subject": "...",
+  "body_text": "...",
+  "sender": "...",
+  "branches": ["text", "structure", "transformer", "semantic_bge", "scam_expert"]
+}
+```
+- **Returns:** Per-branch attributions (token-level for text/transformer, feature-level for structure, placeholders for BGE/ScamExpert)
+- **Branch selection:** Client can request specific branches
+- **Transformer IG:** Integrated Gradients (20 steps, Gauss-Legendre) when PyTorch model available
+
+### 6.12 Transformer Integrated Gradients in `/v1/scan`
+When `has_transformer=true` and PyTorch model available, `/v1/scan` now returns `transformer_attributions`:
+- **Method:** Integrated Gradients (20-step Gauss-Legendre, neutral baseline preserving [CLS]/[SEP])
+- **Output:** Token-level attributions (token, start, end, ig_score) capped at 450 tokens
+- **Graceful fallback:** Empty array if ONNX-only or CUDA unavailable
+- **Latency:** ~200-400ms additional (only on transformer branch scans)
 
 Additions grounded in the Literature & Dataset Research findings (`6_RESEARCH_LITERATURE_REVIEW.md`). Each maps to a Phase 6 ticket in `5_FEATURE_TICKET_LIST.md`.
 

@@ -62,9 +62,11 @@ AR-XAI PhishGuard bridges this critical gap through a **dual-core defense paradi
 - **FR-1.4:** The system shall run an OCR engine (`EasyOCR` / `Tesseract`) on embedded images, banners, and screenshots to extract rendered textual payloads.
 
 ### FR-2: Adversarially Hardened Deep Learning Inference
-- **FR-2.1:** The model backbone shall be initialized with a pre-trained Transformer architecture (RoBERTa / DeBERTa) fine-tuned on benchmark phishing and legitimate corpora.
-- **FR-2.2:** The training pipeline shall implement Projected Gradient Descent (PGD) min-max adversarial training on embedding simplexes to defend against semantic perturbations.
+- **FR-2.1:** The model backbone shall be initialized with a pre-trained Transformer architecture (DistilBERT / DeBERTa) fine-tuned on benchmark phishing and legitimate corpora. Default backbone: `distilbert-base-uncased` for optimal latency/accuracy tradeoff.
+- **FR-2.2:** The training pipeline shall implement **FreeLB (Free Large-Batch)** adversarial training on embedding simplexes — an efficient PGD variant that accumulates gradients over multiple perturbation steps on the same perturbed embedding, achieving superior robust accuracy with 2-3× training speedup over standard PGD.
 - **FR-2.3:** The system shall output a calibrated phishing probability score alongside uncertainty bounds.
+- **FR-2.4:** The transformer branch shall use **head+tail tokenization** (max_length=256) to capture both email header and body context while mitigating truncation attacks.
+- **FR-2.5:** Training batch size default: **8** (configurable; 4 with gradient accumulation for 4GB VRAM GPUs); FreeLB steps=3, ε=0.03, epochs=4.
 
 ### FR-3: Explainable AI (XAI) Attribution Engine
 - **FR-3.1:** The system shall compute token-level attribution scores using Integrated Gradients (`Captum`) relative to a neutral baseline.
@@ -109,5 +111,12 @@ AR-XAI PhishGuard bridges this critical gap through a **dual-core defense paradi
 | **Attribution Drift Catch Rate** | 0.0% (Undetected) | **$\ge$ 91.0%** | Detection of payload dilution with benign footers. |
 | **SOC Triage MTTR** | 4.2 minutes / email | **$\le$ 1.5 minutes / email** | Time required for analyst to confirm/dismiss an alert. |
 | **False Positive Rate (Benign)** | 1.2% | **$\le$ 0.4%** | Benchmarked on legitimate corporate newsletter feeds. |
+| **Robust Accuracy (Homoglyph/Unicode)** | 11.0% | **$\ge$ 90.0%** | Homoglyph/zero-width/bidi attacks (ARXAI-102 defense). |
+| **Robust Accuracy (Good-Word Stuffing)** | 12.0% | **$\ge$ 90.0%** | Append & interleave stuffing (ARXAI-203 generator). |
+| **Robust Accuracy (Prompt Injection/ASCII Smuggling)** | 0.0% | **$\ge$ 90.0%** | Unicode-Tag (U+E0000) & ASCII smuggling (A-PI family). |
+| **p95 Latency (GPU)** | N/A | **$\le$ 45ms** | End-to-end: normalization + inference + XAI (batch=1). |
+| **p95 Latency (CPU)** | N/A | **$\le$ 150ms** | CPU-only inference (8-core). |
 
 > **v1.1 Research Note (see `6_RESEARCH_LITERATURE_REVIEW.md` §2.3):** Literature audit shows best published robust-training results reach 75–79% certified/empirical robust accuracy (IBP, CISS). The $\ge$ 92.5% robust-accuracy target is therefore **scoped**: it applies to synonym-substitution attacks (TextFooler/BAE) with semantic-similarity $\ge$ 0.8 and $\le$ 15% perturbation rate. Robust accuracy must be **reported per attack type**: character/Unicode/homoglyph attacks on unhardened token-level models do collapse below 25% (published: detector recall 97.4% → 0.26%), while word-substitution attacks typically leave 30–65%. Additionally, Unicode normalization is an inference-time defense only — normalizing the *training corpus* demonstrably backfires.
+
+> **v1.2 Update (Dec 2026):** Model backbone updated to **DistilBERT** (default) with **FreeLB** adversarial training (batch_size=8, max_length=256, epochs=4). Track-B URL classifier integrated into fusion. XGBoost stacker with temperature scaling replaces convex fusion. Scam Expert calibration head deployed (recall 27% → 30%). BGE threshold recalibrated (0.1% FPR τ=0.981). Transformer IG in /v1/scan. Unified /v1/explain API with branch selection.

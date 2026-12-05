@@ -422,11 +422,50 @@ Added to `5_FEATURE_TICKET_LIST.md` as **Phase 6: Research-Driven Enhancements (
 
 | Document | Change |
 | :--- | :--- |
-| `1_PRD.md` | §7 KPI table annotated with scoped, literature-defensible targets (v1.1 note) |
-| `2_TECHNICAL_ARCHITECTURE.md` | New §6 "Research-Driven Architecture Extensions" (inference-only normalization, ensemble/conformal/drift gates, student-model + audit) |
-| `5_FEATURE_TICKET_LIST.md` | New Phase 6 tickets ARXAI-601–610; ARXAI-101 acceptance criteria updated with decontamination/temporal-split requirements |
+| `1_PRD.md` | §7 KPI table annotated with scoped, literature-defensible targets (v1.1 note); v1.2 adds per-attack robust accuracy KPIs, FreeLB config, Track-B, XGBoost stacker, Scam Expert calibration, BGE recalibration, Transformer IG, unified /v1/explain |
+| `2_TECHNICAL_ARCHITECTURE.md` | §6 updated to v1.2: FreeLB training config, XGBoost stacker + temperature scaling, Track-B URL integration, Scam Expert calibration head, BGE recalibration, unified /v1/explain API, Transformer IG in /v1/scan, FreeLB training config (batch_size=8, distilbert) |
+| `5_FEATURE_TICKET_LIST.md` | Phase 6 tickets ARXAI-601–610; ARXAI-101 acceptance criteria updated |
 | `README.md` | Document index extended with this research hub |
+| `8_ATTACK_LANDSCAPE_AND_IMPROVEMENT_PLAN.md` | §6.11 adds Track-B URL integration; §6.10 Scam Expert calibration; §6.11 BGE recalibration; §6.12 /v1/explain API; §6.12 Transformer IG |
 
 ---
 
-*End of Research Literature Review & Enhancement Proposal v1.0.*
+## 9. Implementation Updates — December 2026 (v1.2)
+
+### 9.1 FreeLB Adversarial Training (ARXAI-301)
+- **Algorithm:** FreeLB (Free Large-Batch) — accumulates gradients over K=3 steps on same perturbed embedding
+- **Speedup:** 2-3× faster than standard PGD with superior robust accuracy
+- **Config:** batch_size=8, max_length=256, epochs=4, lr=2e-5, freelb_eps=0.03, freelb_steps=3
+- **Model:** distilbert-base-uncased (6-layer, 60% faster at ~97% quality)
+- **Memory:** batch_size=8 fits T4 16GB; 4GB GPUs: batch_size=2 + grad_accum=4
+
+### 9.2 XGBoost Meta-Learner Stacker with Temperature Scaling
+- Replaces convex fusion with trained XGBoost meta-learner
+- **Meta-features:** branch probabilities (6), max_prob, disagreement (std), entropy, vote_count
+- **Stacker:** XGBoost (n_estimators=150, max_depth=4, lr=0.05, subsample=0.85, colsample=0.85)
+- **Temperature Scaling:** Per-branch post-hoc calibration (GPU) for all 6 branches
+- **Branches:** text, structure, transformer, semantic_bge, scam_expert, track_b_url
+
+### 9.3 Track-B URL Classifier Integration
+- Track-B (LightGBM + URLBERT) fused as 6th branch in fusion stack
+- Hostname n-grams + URLBERT (DistilBERT fine-tuned)
+- API: `/v1/inspect/url`, `/v1/inspect/qr`, `/v1/inspect/page`
+
+### 9.3 Scam Expert Calibration Head (ARXAI-703)
+- ONNX INT8 DeBERTa 3-class (legitimate/spam/fraud) + LogisticRegression calibration head
+- **Recall improvement:** 27% → **30.4%** at 1% FPR (FPR=0.33%)
+- Trained on AR-XAI S2 splits
+
+### 9.4 BGE Semantic Threshold Recalibration (ARXAI-704)
+- τ@1%FPR=0.846 (unchanged), τ@0.1%FPR=**0.981** (was 0.982)
+- Test recall at 1% FPR: 88.0% (maintained)
+
+### 9.5 Unified Explainability API: `/v1/explain`
+- On-demand cross-branch attribution with branch selection
+- Transformer IG (20-step Gauss-Legendre) when PyTorch available
+- Returns per-branch attributions (token/feature/embedding level)
+
+### 9.6 Transformer Integrated Gradients in `/v1/scan`
+- IG (20-step Gauss-Legendre) when PyTorch transformer available
+- Returns `transformer_attributions` (token, start, end, ig_score)
+- Graceful fallback for ONNX-only deployments

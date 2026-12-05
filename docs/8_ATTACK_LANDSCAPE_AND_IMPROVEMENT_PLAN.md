@@ -240,4 +240,42 @@ Exit gate: reproducible E1 table with benign counts and intervals, produced from
 
 ---
 
-*AR-XAI PhishGuard Project Documentation Suite (EXT-012) — Attack Landscape & Improvement Plan v1.0.*
+## 10. Implementation Updates — December 2026 (v1.1)
+
+### 10.1 FreeLB Adversarial Training (ARXAI-301)
+- **Algorithm:** FreeLB (Free Large-Batch) — accumulates gradients over K=3 steps on same perturbed embedding
+- **Speedup:** 2-3× faster than standard PGD with superior robust accuracy
+- **Config:** batch_size=8, max_length=256, epochs=4, lr=2e-5, freelb_eps=0.03, freelb_steps=3
+- **Model:** distilbert-base-uncased (6-layer, 60% faster at ~97% quality)
+- **Memory:** batch_size=8 fits T4 16GB; 4GB GPUs: batch_size=2 + grad_accum=4
+
+### 10.2 XGBoost Meta-Learner Stacker with Temperature Scaling
+- Replaces convex fusion with trained XGBoost meta-learner
+- **Meta-features:** branch probabilities (6), max_prob, disagreement (std), entropy, vote_count
+- **Stacker:** XGBoost (n_estimators=150, max_depth=4, lr=0.05, subsample=0.85, colsample=0.85)
+- **Temperature Scaling:** Per-branch post-hoc calibration (GPU) for all 6 branches
+- **Branches:** text, structure, transformer, semantic_bge, scam_expert, track_b_url
+
+### 10.3 Track-B URL Classifier Integration
+- Track-B (LightGBM + URLBERT) fused as 6th branch in fusion stack
+- Hostname n-grams + URLBERT (DistilBERT fine-tuned)
+- API: `/v1/inspect/url`, `/v1/inspect/qr`, `/v1/inspect/page`
+
+### 10.4 Scam Expert Calibration Head (ARXAI-703)
+- ONNX INT8 DeBERTa 3-class (legitimate/spam/fraud) + LogisticRegression calibration head
+- **Recall improvement:** 27% → **30.4%** at 1% FPR (FPR=0.33%)
+- Trained on AR-XAI S2 splits
+
+### 10.4 BGE Semantic Threshold Recalibration (ARXAI-704)
+- τ@1%FPR=0.846 (unchanged), τ@0.1%FPR=**0.981** (was 0.982)
+- Test recall at 1% FPR: 88.0% (maintained)
+
+### 10.5 Unified Explainability API: `/v1/explain`
+- On-demand cross-branch attribution with branch selection
+- Transformer IG (20-step Gauss-Legendre) when PyTorch available
+- Returns per-branch attributions (token/feature/embedding level)
+
+### 10.5 Transformer Integrated Gradients in `/v1/scan`
+- IG (20-step Gauss-Legendre) when PyTorch transformer available
+- Returns `transformer_attributions` (token, start, end, ig_score)
+- Graceful fallback for ONNX-only deployments
